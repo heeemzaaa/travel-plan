@@ -1,3 +1,17 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    # No "ports:" here, so the database is NOT open on your computer.
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -6,3 +20,6 @@ networks:
   # Databases and Vault live here.
   backend:
     internal: true
+
+volumes:
+  postgres_data:
