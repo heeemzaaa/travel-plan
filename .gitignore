@@ -1,0 +1,2 @@
+# Secret values (passwords). Never push this file.
+.env
