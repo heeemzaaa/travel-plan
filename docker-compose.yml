@@ -23,6 +23,18 @@ services:
       - backend
     # No "ports:" here too.
 
+  vault:
+    image: hashicorp/vault:1.18
+    container_name: vault
+    command: server
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    volumes:
+      - ./vault/config:/vault/config:ro
+      - vault_data:/vault/file
+    networks:
+      - backend
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -35,3 +47,4 @@ networks:
 volumes:
   postgres_data:
   neo4j_data:
+  vault_data:
