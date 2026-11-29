@@ -1,0 +1,2 @@
+# Just test
+FROM baseImage
