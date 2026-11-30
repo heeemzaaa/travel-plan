@@ -27,3 +27,15 @@
 - Never push to `main` directly.
 - Create a branch `feature/<name>`, then open a Pull Request.
 - A Pull Request needs 1 review before merge.
+
+## CI tools (Jenkins + SonarQube)
+
+They are in a separate file, so restarting the app does not restart them.
+
+```bash
+docker compose -f docker-compose.ci.yml up -d --build
+```
+
+- Jenkins: http://localhost:8080
+- SonarQube: http://localhost:9000 (first login: `admin` / `admin`)
+- Jenkins can reach SonarQube at `http://sonarqube:9000`.
