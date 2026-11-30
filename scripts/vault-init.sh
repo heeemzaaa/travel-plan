@@ -12,7 +12,12 @@ if [ -f "$KEYS_FILE" ]; then
 fi
 
 # 1 key is enough for our project (key-shares=1, key-threshold=1)
-docker exec vault vault operator init -key-shares=1 -key-threshold=1 > "$KEYS_FILE"
+# If it fails (for example Vault is not running), delete the empty file.
+if ! docker exec vault vault operator init -key-shares=1 -key-threshold=1 > "$KEYS_FILE"; then
+    rm "$KEYS_FILE"
+    echo "Init failed. Is Vault running? Try: docker compose up -d"
+    exit 1
+fi
 
 echo "Done. Your keys are saved in $KEYS_FILE"
 echo "Keep this file safe and never push it."
