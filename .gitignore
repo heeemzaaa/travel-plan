@@ -1,2 +1,5 @@
 # Secret values (passwords). Never push this file.
 .env
+
+# Vault unseal key and root token. Never push this file.
+vault/init-keys.txt
