@@ -22,3 +22,11 @@ if docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault secrets list | grep -q "
 else
     docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault secrets enable -path=secret kv-v2
 fi
+
+# Database credentials -> secret/database
+docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/database \
+    postgres_user="$POSTGRES_USER" \
+    postgres_password="$POSTGRES_PASSWORD" \
+    postgres_db="$POSTGRES_DB" \
+    neo4j_user="$NEO4J_USER" \
+    neo4j_password="$NEO4J_PASSWORD"
