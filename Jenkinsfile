@@ -1,0 +1,68 @@
+// The services we test, scan and build.
+// Each one is in backend/<name>
+def services = ['api-gateway', 'user-service', 'travel-service', 'payment-service']
+
+pipeline {
+    agent any
+
+    stages {
+        stage('Info') {
+            steps {
+                echo "Branch: ${env.BRANCH_NAME}"
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                script {
+                    for (service in services) {
+                        if (fileExists("backend/${service}/pom.xml")) {
+                            dir("backend/${service}") {
+                                sh 'mvn -B test'
+                            }
+                        } else {
+                            echo "Skip ${service}: no pom.xml yet"
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube Scan') {
+            steps {
+                script {
+                    for (service in services) {
+                        if (fileExists("backend/${service}/pom.xml")) {
+                            dir("backend/${service}") {
+                                // 'sonarqube' is the server name we set in Manage Jenkins > System
+                                withSonarQubeEnv('sonarqube') {
+                                    sh "mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=travel-plan-${service}"
+                                }
+                            }
+                            // Wait for SonarQube's answer. If the Quality Gate fails, stop the pipeline.
+                            timeout(time: 5, unit: 'MINUTES') {
+                                waitForQualityGate abortPipeline: true
+                            }
+                        } else {
+                            echo "Skip ${service}: no pom.xml yet"
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    for (service in services) {
+                        if (fileExists("backend/${service}/Dockerfile")) {
+                            sh "docker build -t travel-plan/${service}:${env.BUILD_NUMBER} backend/${service}"
+                        } else {
+                            echo "Skip ${service}: no Dockerfile yet"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
