@@ -40,6 +40,30 @@ docker compose -f docker-compose.ci.yml up -d --build
 - SonarQube: http://localhost:9000 (first login: `admin` / `admin`)
 - Jenkins can reach SonarQube at `http://sonarqube:9000`.
 
+## Vault (secrets)
+
+Vault keeps our secrets: database passwords, JWT secret, Stripe and PayPal keys.
+Vault starts **sealed** (locked). It must be **unsealed** before we can use it.
+
+Run these from the project folder (Vault must be running: `docker compose up -d`):
+
+| Script | When |
+|---|---|
+| `./scripts/vault-init.sh` | Only **one time**. Saves the unseal key + root token in `vault/init-keys.txt` (never pushed) |
+| `./scripts/vault-unseal.sh` | Every time the Vault container restarts |
+| `./scripts/vault-store-secrets.sh` | After you change `.env`. Copies the secrets from `.env` into Vault |
+
+Where the secrets are:
+
+- `secret/database`: PostgreSQL and Neo4j users and passwords
+- `secret/jwt`: JWT secret
+- `secret/payment`: Stripe and PayPal sandbox keys
+
+Read a secret (example):
+
+```bash
+docker exec -e VAULT_TOKEN=<root token> vault vault kv get secret/database
+```
 ## Pipeline (Jenkinsfile)
 
 Jenkins checks GitHub every minute. For every Pull Request it runs:
