@@ -47,6 +47,16 @@ services:
       - frontend
       - backend
 
+  # Loki stores the logs of all containers.
+  # It uses the default config inside the image (logs saved in /loki).
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: loki
+    volumes:
+      - loki_data:/loki
+    networks:
+      - backend
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -60,3 +70,4 @@ volumes:
   postgres_data:
   neo4j_data:
   vault_data:
+  loki_data:
