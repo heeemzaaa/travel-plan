@@ -41,7 +41,7 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
     # Nginx is on both networks: it is the only door between outside and inside.
     networks:
       - frontend
