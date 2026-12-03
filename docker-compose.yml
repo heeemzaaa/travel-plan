@@ -76,6 +76,14 @@ services:
     networks:
       - backend
 
+  payment-service:
+    image: traefik/whoami:v1.12.0
+    command: -port 8083 -name payment-service
+    deploy:
+      replicas: 2
+    networks:
+      - backend
+
   # Loki stores the logs of all containers.
   # It uses the default config inside the image (logs saved in /loki).
   loki:
