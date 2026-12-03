@@ -47,6 +47,19 @@ services:
       - frontend
       - backend
 
+  # ---------- Microservices (2 replicas each) ----------
+  # For now we use a test image (traefik/whoami): it answers with its own container name.
+  # When Person B's code is ready, replace "image" and "command" with: build: ./backend/<service>
+  # No "container_name" here: Docker names the replicas <project>-api-gateway-1 and -2.
+
+  api-gateway:
+    image: traefik/whoami:v1.12.0
+    command: -port 8080 -name api-gateway
+    deploy:
+      replicas: 2
+    networks:
+      - backend
+
   # Loki stores the logs of all containers.
   # It uses the default config inside the image (logs saved in /loki).
   loki:
