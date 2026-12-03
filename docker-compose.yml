@@ -46,6 +46,12 @@ services:
     networks:
       - frontend
       - backend
+    # Start the services first, because Nginx needs their names at start.
+    depends_on:
+      - api-gateway
+      - user-service
+      - travel-service
+      - payment-service
 
   # ---------- Microservices (2 replicas each) ----------
   # For now we use a test image (traefik/whoami): it answers with its own container name.
