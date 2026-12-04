@@ -101,6 +101,10 @@ services:
       NEO4J_USER: ${NEO4J_USER}
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+    # Start only when Neo4j is ready
+    depends_on:
+      neo4j:
+        condition: service_healthy
     deploy:
       replicas: 2
     networks:
