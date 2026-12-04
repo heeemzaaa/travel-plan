@@ -80,8 +80,11 @@ services:
       - backend
 
   travel-service:
-    image: traefik/whoami:v1.12.0
-    command: -port 8082 -name travel-service
+    build: ./backend/travel-service
+    environment:
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
     deploy:
       replicas: 2
     networks:
