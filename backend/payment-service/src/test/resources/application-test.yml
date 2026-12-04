@@ -8,10 +8,6 @@ spring:
     hibernate:
       ddl-auto: create-drop
 
-eureka:
-  client:
-    enabled: false
-
 app:
   jwt:
     secret: test-jwt-secret-key-that-is-at-least-32-bytes-long-for-hs256

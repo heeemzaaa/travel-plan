@@ -8,29 +8,21 @@ spring:
     gateway:
       routes:
         - id: user-service-auth
-          uri: ${USER_SERVICE_URL:lb://user-service}
+          uri: ${USER_SERVICE_URL:http://nginx:8081}
           predicates:
             - Path=/api/auth/**
         - id: user-service-users
-          uri: ${USER_SERVICE_URL:lb://user-service}
+          uri: ${USER_SERVICE_URL:http://nginx:8081}
           predicates:
             - Path=/api/users/**
         - id: travel-service
-          uri: ${TRAVEL_SERVICE_URL:lb://travel-service}
+          uri: ${TRAVEL_SERVICE_URL:http://nginx:8082}
           predicates:
             - Path=/api/travels/**
         - id: payment-service
-          uri: ${PAYMENT_SERVICE_URL:lb://payment-service}
+          uri: ${PAYMENT_SERVICE_URL:http://nginx:8083}
           predicates:
             - Path=/api/payments/**
-
-eureka:
-  client:
-    enabled: ${EUREKA_ENABLED:true}
-    service-url:
-      defaultZone: ${EUREKA_URL:http://discovery-service:8761/eureka/}
-  instance:
-    prefer-ip-address: true
 
 management:
   endpoints:
