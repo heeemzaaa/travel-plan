@@ -54,13 +54,14 @@ services:
       - payment-service
 
   # ---------- Microservices (2 replicas each) ----------
-  # For now we use a test image (traefik/whoami): it answers with its own container name.
-  # When Person B's code is ready, replace "image" and "command" with: build: ./backend/<service>
+  # Each service is built from its Dockerfile in backend/<service>.
+  # Services that still use the test image (traefik/whoami) will be replaced one by one.
   # No "container_name" here: Docker names the replicas <project>-api-gateway-1 and -2.
 
+  # The gateway calls the services through Nginx (http://nginx:8081, 8082, 8083).
+  # These URLs are already the defaults in its application.yml.
   api-gateway:
-    image: traefik/whoami:v1.12.0
-    command: -port 8080 -name api-gateway
+    build: ./backend/api-gateway
     deploy:
       replicas: 2
     networks:
