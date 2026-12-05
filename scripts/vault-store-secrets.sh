@@ -47,4 +47,9 @@ docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/grafana \
     admin_user="$GRAFANA_ADMIN_USER" \
     admin_password="$GRAFANA_ADMIN_PASSWORD"
 
+# First admin account of the dashboard -> secret/admin
+docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/admin \
+    email="$APP_ADMIN_EMAIL" \
+    password="$APP_ADMIN_PASSWORD"
+
 echo "All secrets are saved in Vault."
