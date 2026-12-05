@@ -67,7 +67,6 @@ services:
 
   # ---------- Microservices (2 replicas each) ----------
   # Each service is built from its Dockerfile in backend/<service>.
-  # Services that still use the test image (traefik/whoami) will be replaced one by one.
   # No "container_name" here: Docker names the replicas <project>-api-gateway-1 and -2.
 
   # The gateway calls the services through Nginx (http://nginx:8081, 8082, 8083).
