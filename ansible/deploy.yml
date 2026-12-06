@@ -109,3 +109,30 @@
       ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault secrets enable -path=secret kv-v2
       when: "'secret/' not in engines.stdout"
       no_log: true
+
+    # ---------- 8. Save the secrets in Vault (only if they are not there yet) ----------
+    # "-cas=0" = write only if the secret does not exist.
+    # If it exists, Vault says "check-and-set" and we do nothing (not an error).
+    # We use "argv" (a list) so passwords with special characters are safe.
+    - name: Save database secrets in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/database
+          - "postgres_user={{ postgres_user }}"
+          - "postgres_password={{ postgres_password }}"
+          - "postgres_db={{ postgres_db }}"
+          - "neo4j_user={{ neo4j_user }}"
+          - "neo4j_password={{ neo4j_password }}"
+      register: put_database
+      changed_when: put_database.rc == 0
+      failed_when: put_database.rc != 0 and 'check-and-set' not in put_database.stderr
+      no_log: true
