@@ -35,6 +35,18 @@ services:
     networks:
       - backend
 
+  nginx:
+    image: nginx:1.27
+    container_name: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    # Nginx is on both networks: it is the only door between outside and inside.
+    networks:
+      - frontend
+      - backend
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
