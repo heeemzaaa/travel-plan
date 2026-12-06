@@ -97,3 +97,15 @@
       ansible.builtin.command: docker exec vault vault operator unseal {{ unseal_key.stdout }}
       when: vault_status.rc == 2
       no_log: true
+
+    # ---------- 7. Turn on the secrets storage (first time only) ----------
+    - name: List the Vault secrets engines
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault secrets list
+      register: engines
+      changed_when: false
+      no_log: true
+
+    - name: Turn on the secret/ storage (KV version 2)
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault secrets enable -path=secret kv-v2
+      when: "'secret/' not in engines.stdout"
+      no_log: true
