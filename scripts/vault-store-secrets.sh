@@ -34,3 +34,12 @@ docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/database \
 # JWT secret -> secret/jwt
 docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/jwt \
     secret="$JWT_SECRET"
+
+# Stripe and PayPal sandbox keys -> secret/payment
+docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/payment \
+    stripe_secret_key="$STRIPE_SECRET_KEY" \
+    stripe_publishable_key="$STRIPE_PUBLISHABLE_KEY" \
+    paypal_client_id="$PAYPAL_CLIENT_ID" \
+    paypal_client_secret="$PAYPAL_CLIENT_SECRET"
+
+echo "All secrets are saved in Vault."
