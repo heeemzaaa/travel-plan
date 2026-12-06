@@ -30,3 +30,7 @@ docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/database \
     postgres_db="$POSTGRES_DB" \
     neo4j_user="$NEO4J_USER" \
     neo4j_password="$NEO4J_PASSWORD"
+
+# JWT secret -> secret/jwt
+docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/jwt \
+    secret="$JWT_SECRET"
