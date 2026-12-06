@@ -42,4 +42,9 @@ docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/payment \
     paypal_client_id="$PAYPAL_CLIENT_ID" \
     paypal_client_secret="$PAYPAL_CLIENT_SECRET"
 
+# Grafana admin login -> secret/grafana
+docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/grafana \
+    admin_user="$GRAFANA_ADMIN_USER" \
+    admin_password="$GRAFANA_ADMIN_PASSWORD"
+
 echo "All secrets are saved in Vault."
