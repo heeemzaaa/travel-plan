@@ -71,6 +71,25 @@ services:
     depends_on:
       - loki
 
+  # Grafana is the web page where we search and read the logs.
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    # frontend: so you can open it in the browser. backend: to talk to Loki.
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - loki
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -85,3 +104,4 @@ volumes:
   neo4j_data:
   vault_data:
   loki_data:
+  grafana_data:
