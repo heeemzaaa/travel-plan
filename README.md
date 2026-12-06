@@ -64,3 +64,17 @@ Read a secret (example):
 ```bash
 docker exec -e VAULT_TOKEN=<root token> vault vault kv get secret/database
 ```
+## Pipeline (Jenkinsfile)
+
+Jenkins checks GitHub every minute. For every Pull Request it runs:
+
+1. **Unit Tests**: `mvn test` in each `backend/<service>`
+2. **SonarQube Scan**: sends the code to SonarQube, then waits for the Quality Gate.
+   If the Quality Gate fails, the pipeline fails.
+3. **Docker Build**: builds an image for each service that has a `Dockerfile`
+
+If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
+
+Jenkins uses a GitHub token (ID `github-token`, scopes `repo:status` + `public_repo`):
+- Without a token, GitHub allows only 60 requests per hour, which is too few for a scan every minute.
+- With a token, Jenkins can show ✅ or ❌ on each Pull Request.
