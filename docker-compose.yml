@@ -65,10 +65,17 @@ services:
       - backend
     # Start the services first, because Nginx needs their names at start.
     depends_on:
+      - frontend
       - api-gateway
       - user-service
       - travel-service
       - payment-service
+
+  frontend:
+    restart: unless-stopped
+    build: ./frontend
+    networks:
+      - backend
 
   # ---------- Microservices (2 replicas each) ----------
   # Each service is built from its Dockerfile in backend/<service>.
