@@ -1,0 +1,8 @@
+networks:
+  # Public network: only Nginx talks to the outside world.
+  frontend:
+
+  # Private network: "internal: true" means no access from outside.
+  # Databases and Vault live here.
+  backend:
+    internal: true
