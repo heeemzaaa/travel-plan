@@ -51,3 +51,21 @@
         version: "{{ repo_branch }}"
         dest: "{{ app_dir }}"
       register: code
+
+    # ---------- 4. Start Vault ----------
+    - name: Start the Vault container
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        services:
+          - vault
+        state: present
+
+    # rc 0 = unsealed, rc 2 = sealed, rc 1 = not ready yet (try again)
+    - name: Wait until Vault answers
+      ansible.builtin.command: docker exec vault vault status
+      register: vault_status
+      until: vault_status.rc in [0, 2]
+      retries: 10
+      delay: 3
+      failed_when: vault_status.rc not in [0, 2]
+      changed_when: false
