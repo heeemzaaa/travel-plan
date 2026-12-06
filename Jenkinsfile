@@ -27,5 +27,28 @@ pipeline {
                 }
             }
         }
+
+        stage('SonarQube Scan') {
+            steps {
+                script {
+                    for (service in services) {
+                        if (fileExists("backend/${service}/pom.xml")) {
+                            dir("backend/${service}") {
+                                // 'sonarqube' is the server name we set in Manage Jenkins > System
+                                withSonarQubeEnv('sonarqube') {
+                                    sh "mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=travel-plan-${service}"
+                                }
+                            }
+                            // Wait for SonarQube's answer. If the Quality Gate fails, stop the pipeline.
+                            timeout(time: 5, unit: 'MINUTES') {
+                                waitForQualityGate abortPipeline: true
+                            }
+                        } else {
+                            echo "Skip ${service}: no pom.xml yet"
+                        }
+                    }
+                }
+            }
+        }
     }
 }
