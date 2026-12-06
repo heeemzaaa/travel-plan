@@ -39,3 +39,14 @@ docker compose -f docker-compose.ci.yml up -d --build
 - Jenkins: http://localhost:8080
 - SonarQube: http://localhost:9000 (first login: `admin` / `admin`)
 - Jenkins can reach SonarQube at `http://sonarqube:9000`.
+
+## Pipeline (Jenkinsfile)
+
+Jenkins checks GitHub every minute. For every Pull Request it runs:
+
+1. **Unit Tests**: `mvn test` in each `backend/<service>`
+2. **SonarQube Scan**: sends the code to SonarQube, then waits for the Quality Gate.
+   If the Quality Gate fails, the pipeline fails.
+3. **Docker Build**: builds an image for each service that has a `Dockerfile`
+
+If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
