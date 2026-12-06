@@ -69,3 +69,25 @@
       delay: 3
       failed_when: vault_status.rc not in [0, 2]
       changed_when: false
+
+    # ---------- 5. Initialize Vault (first time only) ----------
+    # The unseal key and root token are saved on the VM (only root can read the file).
+    - name: Initialize Vault and save the keys
+      ansible.builtin.shell: >
+        docker exec vault vault operator init -key-shares=1 -key-threshold=1
+        > {{ app_dir }}/vault/init-keys.txt
+        && chmod 600 {{ app_dir }}/vault/init-keys.txt
+      args:
+        creates: "{{ app_dir }}/vault/init-keys.txt"
+
+    - name: Read the unseal key
+      ansible.builtin.shell: grep "Unseal Key 1:" {{ app_dir }}/vault/init-keys.txt | awk '{print $4}'
+      register: unseal_key
+      changed_when: false
+      no_log: true
+
+    - name: Read the root token
+      ansible.builtin.shell: grep "Initial Root Token:" {{ app_dir }}/vault/init-keys.txt | awk '{print $4}'
+      register: root_token
+      changed_when: false
+      no_log: true
