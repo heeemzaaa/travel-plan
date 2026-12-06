@@ -42,3 +42,12 @@
         name: vm.max_map_count
         value: "262144"
         state: present
+
+    # ---------- 3. Get the code ----------
+    # First time: git clone. Next times: git pull (only "changed" if there are new commits).
+    - name: Download the project from GitHub
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        version: "{{ repo_branch }}"
+        dest: "{{ app_dir }}"
+      register: code
