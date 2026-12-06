@@ -1,0 +1,19 @@
+# CI tools (Jenkins + SonarQube).
+# Start with: docker compose -f docker-compose.ci.yml up -d
+name: travel-plan-ci
+
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins
+    ports:
+      - "8080:8080"
+    group_add:
+      # Lets Jenkins use the docker.sock file
+      - ${DOCKER_GID}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
