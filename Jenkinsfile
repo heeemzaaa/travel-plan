@@ -50,5 +50,19 @@ pipeline {
                 }
             }
         }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    for (service in services) {
+                        if (fileExists("backend/${service}/Dockerfile")) {
+                            sh "docker build -t travel-plan/${service}:${env.BUILD_NUMBER} backend/${service}"
+                        } else {
+                            echo "Skip ${service}: no Dockerfile yet"
+                        }
+                    }
+                }
+            }
+        }
     }
 }
