@@ -1,0 +1,36 @@
+# Deploy the whole Travel-Plan stack on the VM.
+# Run from the ansible/ folder:
+#   ansible-playbook deploy.yml --ask-become-pass --ask-vault-pass
+#
+# You can run it many times: if nothing changed, nothing is changed (idempotent).
+
+- name: Deploy Travel-Plan
+  hosts: travelplan
+  # "become: true" = run the tasks as root (with sudo)
+  become: true
+
+  vars_files:
+    - secrets.yml
+
+  vars:
+    repo_url: https://github.com/heeemzaaa/travel-plan.git
+    repo_branch: main
+    app_dir: /opt/travel-plan
+
+  tasks:
+    # ---------- 1. Install Docker and Git ----------
+    - name: Install Docker, Docker Compose and Git
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - git
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start Docker now and at every boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
