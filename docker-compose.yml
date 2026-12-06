@@ -12,6 +12,17 @@ services:
       - backend
     # No "ports:" here, so the database is NOT open on your computer.
 
+  neo4j:
+    image: neo4j:5
+    container_name: neo4j
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - backend
+    # No "ports:" here too.
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -23,3 +34,4 @@ networks:
 
 volumes:
   postgres_data:
+  neo4j_data:
