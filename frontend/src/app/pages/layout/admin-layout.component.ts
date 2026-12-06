@@ -8,52 +8,63 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <div class="min-h-screen bg-slate-100 flex flex-col md:flex-row">
-      <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col">
-        <div class="p-5 flex items-center justify-between border-b border-slate-800">
-          <span class="text-lg font-bold tracking-tight">Travel-Plan Admin</span>
+    <div class="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+      <aside class="w-full md:w-64 bg-slate-950 text-white flex flex-col shrink-0">
+        <div class="p-5 flex items-center justify-between border-b border-slate-800/80">
+          <div class="flex items-center gap-2.5">
+            <div class="h-9 w-9 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-sm">
+              TP
+            </div>
+            <div>
+              <div class="text-sm font-bold tracking-tight">Travel-Plan</div>
+              <div class="text-[11px] text-sky-400">Admin Console</div>
+            </div>
+          </div>
           <button
             type="button"
             (click)="menuOpen = !menuOpen"
-            class="md:hidden rounded px-2 py-1 text-sm bg-slate-800"
+            class="md:hidden rounded-lg px-2.5 py-1 text-xs font-medium bg-slate-800 text-slate-200"
           >
             Menu
           </button>
         </div>
 
-        <nav [class.hidden]="!menuOpen" class="md:block flex-1 p-4 space-y-1">
+        <nav [class.hidden]="!menuOpen" class="md:block flex-1 p-4 space-y-1.5">
           <a
             routerLink="/users"
-            routerLinkActive="bg-blue-600 text-white"
+            routerLinkActive="bg-sky-500/20 text-sky-300 border border-sky-500/30"
             (click)="menuOpen = false"
-            class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition"
           >
-            Users
+            <span>Users</span>
           </a>
           <a
             routerLink="/travels"
-            routerLinkActive="bg-blue-600 text-white"
+            routerLinkActive="bg-sky-500/20 text-sky-300 border border-sky-500/30"
             (click)="menuOpen = false"
-            class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition"
           >
-            Travels
+            <span>Travels</span>
           </a>
           <a
             routerLink="/payments"
-            routerLinkActive="bg-blue-600 text-white"
+            routerLinkActive="bg-sky-500/20 text-sky-300 border border-sky-500/30"
             (click)="menuOpen = false"
-            class="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            class="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white transition"
           >
-            Payments
+            <span>Payments</span>
           </a>
         </nav>
 
-        <div class="p-4 border-t border-slate-800 flex items-center justify-between gap-2">
-          <span class="text-xs text-slate-400 truncate">{{ userEmail }}</span>
+        <div class="p-4 border-t border-slate-800/80 flex items-center justify-between gap-2 bg-slate-900/50">
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-wider text-slate-500">Signed in</div>
+            <div class="text-xs text-slate-200 truncate">{{ userEmail }}</div>
+          </div>
           <button
             type="button"
             (click)="logout()"
-            class="rounded bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-200 cursor-pointer"
+            class="rounded-lg bg-slate-800 hover:bg-red-600/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer"
           >
             Logout
           </button>
