@@ -120,6 +120,10 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID}
       PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET}
+    # Start only when Postgres is ready
+    depends_on:
+      postgres:
+        condition: service_healthy
     deploy:
       replicas: 2
     networks:
