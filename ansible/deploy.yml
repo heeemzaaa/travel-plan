@@ -227,3 +227,41 @@
       changed_when: put_admin.rc == 0
       failed_when: put_admin.rc != 0 and 'check-and-set' not in put_admin.stderr
       no_log: true
+
+    # ---------- 9. Read the secrets from Vault and write the .env file ----------
+    # "-format=json" gives JSON. In the template we take .data.data (the secret values).
+    - name: Read database secrets from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/database
+      register: vault_database
+      changed_when: false
+      no_log: true
+
+    - name: Read JWT secret from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/jwt
+      register: vault_jwt
+      changed_when: false
+      no_log: true
+
+    - name: Read payment keys from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/payment
+      register: vault_payment
+      changed_when: false
+      no_log: true
+
+    - name: Read Grafana login from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/grafana
+      register: vault_grafana
+      changed_when: false
+      no_log: true
+
+    - name: Read dashboard admin login from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/admin
+      register: vault_admin
+      changed_when: false
+      no_log: true
+
+    # Jenkins needs the number of the "docker" group (DOCKER_GID in .env)
+    - name: Find the docker group number
+      ansible.builtin.getent:
+        database: group
+        key: docker
