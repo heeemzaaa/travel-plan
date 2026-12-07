@@ -1,0 +1,21 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: travel-service
+  neo4j:
+    uri: ${NEO4J_URI:bolt://neo4j:7687}
+    authentication:
+      username: ${NEO4J_USER:neo4j}
+      password: ${NEO4J_PASSWORD:change_me_please}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-key-at-least-32-bytes-long-change-in-vault}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

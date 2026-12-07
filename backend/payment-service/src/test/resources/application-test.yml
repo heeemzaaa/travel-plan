@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:paymentdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-that-is-at-least-32-bytes-long-for-hs256
+  payment:
+    stripe:
+      secret-key: sk_test_unit_test_key
+    paypal:
+      client-id: test_paypal_client_id
+      client-secret: test_paypal_client_secret
