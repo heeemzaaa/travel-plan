@@ -5,10 +5,6 @@ spring:
       - org.springframework.boot.autoconfigure.data.neo4j.Neo4jDataAutoConfiguration
       - org.springframework.boot.autoconfigure.data.neo4j.Neo4jRepositoriesAutoConfiguration
 
-eureka:
-  client:
-    enabled: false
-
 app:
   jwt:
     secret: test-jwt-secret-key-that-is-at-least-32-bytes-long-for-hs256
