@@ -47,6 +47,49 @@ services:
       - frontend
       - backend
 
+  # Loki stores the logs of all containers.
+  # It uses the default config inside the image (logs saved in /loki).
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: loki
+    volumes:
+      - loki_data:/loki
+    networks:
+      - backend
+
+  # Alloy reads the logs of every container and sends them to Loki.
+  alloy:
+    image: grafana/alloy:v1.22.0
+    container_name: alloy
+    command: run /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Read-only access to Docker, to find the containers and read their logs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - backend
+    depends_on:
+      - loki
+
+  # Grafana is the web page where we search and read the logs.
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    # frontend: so you can open it in the browser. backend: to talk to Loki.
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      - loki
+
 networks:
   # Public network: only Nginx talks to the outside world.
   frontend:
@@ -60,3 +103,5 @@ volumes:
   postgres_data:
   neo4j_data:
   vault_data:
+  loki_data:
+  grafana_data:
