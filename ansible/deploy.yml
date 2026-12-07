@@ -207,3 +207,23 @@
       changed_when: put_grafana.rc == 0
       failed_when: put_grafana.rc != 0 and 'check-and-set' not in put_grafana.stderr
       no_log: true
+
+    - name: Save dashboard admin login in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/admin
+          - "email={{ app_admin_email }}"
+          - "password={{ app_admin_password }}"
+      register: put_admin
+      changed_when: put_admin.rc == 0
+      failed_when: put_admin.rc != 0 and 'check-and-set' not in put_admin.stderr
+      no_log: true
