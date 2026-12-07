@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +27,7 @@ public class AdminSeeder implements CommandLineRunner {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             @Value("${app.admin.email:admin@travelplan.local}") String adminEmail,
-            @Value("${app.admin.password:Admin@2026!}") String adminPassword) {
+            @Value("${app.admin.password:}") String adminPassword) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = adminEmail;
@@ -35,6 +36,10 @@ public class AdminSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        if (adminPassword == null || adminPassword.isBlank()) {
+            log.warn("APP_ADMIN_PASSWORD is not set; skipping admin account seeding");
+            return;
+        }
         if (!userRepository.existsByRole(Role.ROLE_ADMIN)) {
             User admin = new User();
             admin.setEmail(adminEmail.toLowerCase());
@@ -42,8 +47,12 @@ public class AdminSeeder implements CommandLineRunner {
             admin.setFullName("System Administrator");
             admin.setRole(Role.ROLE_ADMIN);
             admin.setActive(true);
-            userRepository.save(admin);
-            log.info("Seeded default admin account: {}", adminEmail);
+            try {
+                userRepository.save(admin);
+                log.info("Seeded default admin account: {}", adminEmail);
+            } catch (DataIntegrityViolationException ex) {
+                log.info("Admin account already seeded by another replica");
+            }
         }
     }
 }
