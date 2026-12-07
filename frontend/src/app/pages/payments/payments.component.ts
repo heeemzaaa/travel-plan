@@ -11,47 +11,62 @@ import { formatApiError } from '../../utils/error.helper';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="max-w-5xl mx-auto space-y-6">
+    <div class="max-w-6xl mx-auto space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900">Payments Management</h1>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Payments Management</h1>
           <p class="text-sm text-slate-500">Manage Stripe & PayPal sandbox payment methods linked to users</p>
         </div>
         <button
           type="button"
           (click)="openCreate()"
-          class="rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-medium hover:bg-blue-700 cursor-pointer"
+          class="rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white px-4 py-2.5 text-sm font-semibold shadow-sm hover:from-sky-500 hover:to-indigo-500 transition cursor-pointer"
         >
           + Add Payment Method
         </button>
       </div>
 
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Methods</div>
+          <div class="mt-1 text-2xl font-bold text-slate-900">{{ payments.length }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">PayPal</div>
+          <div class="mt-1 text-2xl font-bold text-sky-600">{{ paypalCount }}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Stripe</div>
+          <div class="mt-1 text-2xl font-bold text-indigo-600">{{ stripeCount }}</div>
+        </div>
+      </div>
+
       @if (errorMessage) {
-        <div role="alert" class="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+        <div role="alert" class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-700">
           {{ errorMessage }}
         </div>
       }
 
       @if (validationMessage) {
-        <div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+        <div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5 text-sm text-sky-800">
           {{ validationMessage }}
         </div>
       }
 
       @if (showForm) {
-        <form (ngSubmit)="savePayment()" class="bg-white rounded-xl shadow-sm p-6 space-y-4">
+        <form (ngSubmit)="savePayment()" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <h2 class="text-lg font-semibold text-slate-800">
             {{ editingId ? 'Edit Payment Method' : 'Add Payment Method' }}
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">User</label>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">User</label>
               <select
                 name="userId"
                 required
                 [(ngModel)]="form.userId"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">Select a user...</option>
                 @for (u of users; track u.id) {
@@ -61,46 +76,46 @@ import { formatApiError } from '../../utils/error.helper';
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Provider</label>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Provider</label>
               <select
                 name="provider"
                 [(ngModel)]="form.provider"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
-                <option value="STRIPE">STRIPE</option>
                 <option value="PAYPAL">PAYPAL</option>
+                <option value="STRIPE">STRIPE</option>
               </select>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">
-                Account Identifier (Stripe: pm_... / PayPal: email or PAYID-...)
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">
+                Account Identifier (PayPal: email/PAYID- • Stripe: pm_...)
               </label>
               <input
                 name="accountIdentifier"
                 required
                 [(ngModel)]="form.accountIdentifier"
-                placeholder="pm_card_visa or buyer@paypal.com"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="buyer@paypal.com or pm_card_visa"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Label</label>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Label</label>
               <input
                 name="label"
                 [(ngModel)]="form.label"
-                placeholder="Corporate Card"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="PayPal Sandbox"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Status</label>
+              <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1">Status</label>
               <select
                 name="status"
                 [(ngModel)]="form.status"
-                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="INACTIVE">INACTIVE</option>
@@ -110,28 +125,28 @@ import { formatApiError } from '../../utils/error.helper';
           </div>
 
           <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" name="default" [(ngModel)]="form.default" />
+            <input type="checkbox" name="default" [(ngModel)]="form.default" class="rounded" />
             Default payment method
           </label>
 
           <div class="flex flex-wrap gap-2">
             <button
               type="submit"
-              class="rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-medium hover:bg-blue-700 cursor-pointer"
+              class="rounded-xl bg-sky-600 text-white px-4 py-2 text-sm font-medium hover:bg-sky-700 cursor-pointer"
             >
               Save
             </button>
             <button
               type="button"
               (click)="validateSandbox()"
-              class="rounded-lg border border-blue-300 px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 cursor-pointer"
+              class="rounded-xl border border-sky-300 px-4 py-2 text-sm text-sky-700 hover:bg-sky-50 cursor-pointer"
             >
               Validate Sandbox
             </button>
             <button
               type="button"
               (click)="showForm = false"
-              class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
+              class="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -139,42 +154,52 @@ import { formatApiError } from '../../utils/error.helper';
         </form>
       }
 
-      <div class="bg-white rounded-xl shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+          <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
             <tr>
-              <th class="px-4 py-3 font-medium">User</th>
-              <th class="px-4 py-3 font-medium">Provider</th>
-              <th class="px-4 py-3 font-medium">Identifier</th>
-              <th class="px-4 py-3 font-medium">Label</th>
-              <th class="px-4 py-3 font-medium">Status</th>
-              <th class="px-4 py-3 font-medium text-right">Actions</th>
+              <th class="px-5 py-3.5 font-semibold">User</th>
+              <th class="px-5 py-3.5 font-semibold">Provider</th>
+              <th class="px-5 py-3.5 font-semibold">Identifier</th>
+              <th class="px-5 py-3.5 font-semibold">Label</th>
+              <th class="px-5 py-3.5 font-semibold">Status</th>
+              <th class="px-5 py-3.5 font-semibold text-right">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             @for (pm of payments; track pm.id) {
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3 text-slate-700">{{ getUserEmail(pm.userId) }}</td>
-                <td class="px-4 py-3 font-medium text-slate-900">{{ pm.provider }}</td>
-                <td class="px-4 py-3 text-slate-600">{{ pm.accountIdentifier }}</td>
-                <td class="px-4 py-3 text-slate-600">{{ pm.label || '—' }}</td>
-                <td class="px-4 py-3">
-                  <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+              <tr class="hover:bg-sky-50/40 transition">
+                <td class="px-5 py-3.5 text-slate-700">{{ getUserEmail(pm.userId) }}</td>
+                <td class="px-5 py-3.5">
+                  <span
+                    [class]="pm.provider === 'PAYPAL' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'"
+                    class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  >
+                    {{ pm.provider }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-slate-600">{{ pm.accountIdentifier }}</td>
+                <td class="px-5 py-3.5 text-slate-600">{{ pm.label || '—' }}</td>
+                <td class="px-5 py-3.5">
+                  <span
+                    [class]="pm.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'"
+                    class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  >
                     {{ pm.status }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-right space-x-2">
+                <td class="px-5 py-3.5 text-right space-x-3">
                   <button
                     type="button"
                     (click)="openEdit(pm)"
-                    class="text-blue-600 hover:underline text-xs font-medium cursor-pointer"
+                    class="text-sky-600 hover:text-sky-800 text-xs font-semibold cursor-pointer"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     (click)="deletePayment(pm.id!)"
-                    class="text-red-600 hover:underline text-xs font-medium cursor-pointer"
+                    class="text-red-600 hover:text-red-800 text-xs font-semibold cursor-pointer"
                   >
                     Delete
                   </button>
@@ -182,7 +207,7 @@ import { formatApiError } from '../../utils/error.helper';
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="px-4 py-8 text-center text-slate-500">No payment methods found.</td>
+                <td colspan="6" class="px-5 py-10 text-center text-slate-400">No payment methods found.</td>
               </tr>
             }
           </tbody>
@@ -204,6 +229,14 @@ export class PaymentsComponent implements OnInit {
     private paymentService: PaymentService,
     private userService: UserService
   ) {}
+
+  get paypalCount(): number {
+    return this.payments.filter((p) => p.provider === 'PAYPAL').length;
+  }
+
+  get stripeCount(): number {
+    return this.payments.filter((p) => p.provider === 'STRIPE').length;
+  }
 
   ngOnInit(): void {
     this.loadData();
