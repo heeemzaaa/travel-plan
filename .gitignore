@@ -3,3 +3,10 @@
 
 # Vault unseal key and root token. Never push this file.
 vault/init-keys.txt
+
+# Maven / Java build artifacts
+**/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
