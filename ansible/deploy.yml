@@ -146,3 +146,22 @@
       changed_when: put_database.rc == 0
       failed_when: put_database.rc != 0 and 'check-and-set' not in put_database.stderr
       no_log: true
+
+    - name: Save JWT secret in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/jwt
+          - "secret={{ jwt_secret }}"
+      register: put_jwt
+      changed_when: put_jwt.rc == 0
+      failed_when: put_jwt.rc != 0 and 'check-and-set' not in put_jwt.stderr
+      no_log: true
