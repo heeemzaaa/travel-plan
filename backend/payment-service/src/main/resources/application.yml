@@ -23,6 +23,14 @@ app:
       client-id: ${PAYPAL_CLIENT_ID:placeholder}
       client-secret: ${PAYPAL_CLIENT_SECRET:placeholder}
 
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-service:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
 management:
   endpoints:
     web:

@@ -18,6 +18,14 @@ app:
     secret: ${JWT_SECRET:dev-only-secret-key-at-least-32-bytes-long-change-in-vault}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
 
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-service:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
 management:
   endpoints:
     web:
