@@ -143,3 +143,57 @@ while true; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost/api/tes
 docker stop travel-plan-api-gateway-1
 docker start travel-plan-api-gateway-1
 ```
+
+## Deploy with Ansible
+
+Ansible runs on the laptop and deploys everything to the VM (`192.168.56.10`).
+To create the VM, see [docs/vm-setup.md](docs/vm-setup.md).
+
+Files in `ansible/`:
+
+| File | What it does |
+|---|---|
+| `ansible.cfg` | Ansible settings (uses `inventory.ini`) |
+| `inventory.ini` | The machine to deploy to: the VM, user `devops` |
+| `secrets.example.yml` | Example of the secrets. Copy it to `secrets.yml` (never pushed) |
+| `deploy.yml` | The playbook |
+| `templates/env.j2` | Template of the `.env` file, filled with values read from Vault |
+
+First time only, prepare the secrets:
+
+```bash
+cd ansible
+cp secrets.example.yml secrets.yml
+nano secrets.yml                 # change the passwords
+ansible-vault encrypt secrets.yml   # choose a vault password (remember it!)
+```
+
+Deploy (asks the VM `devops` password, then the ansible-vault password):
+
+```bash
+cd ansible
+ansible-playbook deploy.yml --ask-become-pass --ask-vault-pass
+```
+
+What `deploy.yml` does:
+
+1. Installs Docker, Docker Compose and Git
+2. Sets `vm.max_map_count` (needed by SonarQube)
+3. Downloads the project from GitHub into `/opt/travel-plan`
+4. Starts Vault
+5. Initializes Vault (first time only) and saves the keys in `/opt/travel-plan/vault/init-keys.txt` (root only)
+6. Unseals Vault (only when it is sealed, for example after a reboot)
+7. Turns on the `secret/` storage (first time only)
+8. Saves the secrets from `secrets.yml` into Vault (only if they are not there yet: `-cas=0`)
+9. Reads the secrets **from Vault** and writes `/opt/travel-plan/.env` (root only)
+10. Starts the app stack (rebuilds the images only when the code changed)
+11. Starts Jenkins and SonarQube
+
+**Idempotent:** run it a second time and the summary shows `changed=0`.
+
+After the deploy:
+
+- App: http://192.168.56.10
+- Grafana: http://192.168.56.10:3000
+- Jenkins: http://192.168.56.10:8080
+- SonarQube: http://192.168.56.10:9000
