@@ -1,0 +1,294 @@
+# Deploy the whole Travel-Plan stack on the VM.
+# Run from the ansible/ folder:
+#   ansible-playbook deploy.yml --ask-become-pass --ask-vault-pass
+#
+# You can run it many times: if nothing changed, nothing is changed (idempotent).
+
+- name: Deploy Travel-Plan
+  hosts: travelplan
+  # "become: true" = run the tasks as root (with sudo)
+  become: true
+
+  vars_files:
+    - secrets.yml
+
+  vars:
+    repo_url: https://github.com/heeemzaaa/travel-plan.git
+    repo_branch: main
+    app_dir: /opt/travel-plan
+
+  tasks:
+    # ---------- 1. Install Docker and Git ----------
+    - name: Install Docker, Docker Compose and Git
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - docker-buildx
+          - git
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start Docker now and at every boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    # ---------- 2. System setting for SonarQube ----------
+    # SonarQube (Elasticsearch inside) needs this value, or it stops at start.
+    - name: Set vm.max_map_count for SonarQube
+      ansible.posix.sysctl:
+        name: vm.max_map_count
+        value: "262144"
+        state: present
+
+    # ---------- 3. Get the code ----------
+    # First time: git clone. Next times: git pull (only "changed" if there are new commits).
+    - name: Download the project from GitHub
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        version: "{{ repo_branch }}"
+        dest: "{{ app_dir }}"
+      register: code
+
+    # ---------- 4. Start Vault ----------
+    # Docker Compose reads the whole docker-compose.yml, so it needs a .env file.
+    # First time only: use the example values. Step 9 writes the real values from Vault.
+    - name: Create a first .env from the example (first time only)
+      ansible.builtin.copy:
+        src: "{{ app_dir }}/.env.example"
+        dest: "{{ app_dir }}/.env"
+        remote_src: true
+        force: false
+        mode: "0600"
+
+    - name: Start the Vault container
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        services:
+          - vault
+        state: present
+
+    # rc 0 = unsealed, rc 2 = sealed, rc 1 = not ready yet (try again)
+    - name: Wait until Vault answers
+      ansible.builtin.command: docker exec vault vault status
+      register: vault_status
+      until: vault_status.rc in [0, 2]
+      retries: 10
+      delay: 3
+      failed_when: vault_status.rc not in [0, 2]
+      changed_when: false
+
+    # ---------- 5. Initialize Vault (first time only) ----------
+    # The unseal key and root token are saved on the VM (only root can read the file).
+    - name: Initialize Vault and save the keys
+      ansible.builtin.shell: >
+        docker exec vault vault operator init -key-shares=1 -key-threshold=1
+        > {{ app_dir }}/vault/init-keys.txt
+        && chmod 600 {{ app_dir }}/vault/init-keys.txt
+      args:
+        creates: "{{ app_dir }}/vault/init-keys.txt"
+
+    - name: Read the unseal key
+      ansible.builtin.shell: grep "Unseal Key 1:" {{ app_dir }}/vault/init-keys.txt | awk '{print $4}'
+      register: unseal_key
+      changed_when: false
+      no_log: true
+
+    - name: Read the root token
+      ansible.builtin.shell: grep "Initial Root Token:" {{ app_dir }}/vault/init-keys.txt | awk '{print $4}'
+      register: root_token
+      changed_when: false
+      no_log: true
+
+    # ---------- 6. Unseal Vault (only if it is sealed) ----------
+    - name: Unseal Vault
+      ansible.builtin.command: docker exec vault vault operator unseal {{ unseal_key.stdout }}
+      when: vault_status.rc == 2
+      no_log: true
+
+    # ---------- 7. Turn on the secrets storage (first time only) ----------
+    - name: List the Vault secrets engines
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault secrets list
+      register: engines
+      changed_when: false
+      no_log: true
+
+    - name: Turn on the secret/ storage (KV version 2)
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault secrets enable -path=secret kv-v2
+      when: "'secret/' not in engines.stdout"
+      no_log: true
+
+    # ---------- 8. Save the secrets in Vault (only if they are not there yet) ----------
+    # "-cas=0" = write only if the secret does not exist.
+    # If it exists, Vault says "check-and-set" and we do nothing (not an error).
+    # We use "argv" (a list) so passwords with special characters are safe.
+    - name: Save database secrets in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/database
+          - "postgres_user={{ postgres_user }}"
+          - "postgres_password={{ postgres_password }}"
+          - "postgres_db={{ postgres_db }}"
+          - "neo4j_user={{ neo4j_user }}"
+          - "neo4j_password={{ neo4j_password }}"
+      register: put_database
+      changed_when: put_database.rc == 0
+      failed_when: put_database.rc != 0 and 'check-and-set' not in put_database.stderr
+      no_log: true
+
+    - name: Save JWT secret in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/jwt
+          - "secret={{ jwt_secret }}"
+      register: put_jwt
+      changed_when: put_jwt.rc == 0
+      failed_when: put_jwt.rc != 0 and 'check-and-set' not in put_jwt.stderr
+      no_log: true
+
+    - name: Save Stripe and PayPal keys in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/payment
+          - "stripe_secret_key={{ stripe_secret_key }}"
+          - "stripe_publishable_key={{ stripe_publishable_key }}"
+          - "paypal_client_id={{ paypal_client_id }}"
+          - "paypal_client_secret={{ paypal_client_secret }}"
+      register: put_payment
+      changed_when: put_payment.rc == 0
+      failed_when: put_payment.rc != 0 and 'check-and-set' not in put_payment.stderr
+      no_log: true
+
+    - name: Save Grafana admin login in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/grafana
+          - "admin_user={{ grafana_admin_user }}"
+          - "admin_password={{ grafana_admin_password }}"
+      register: put_grafana
+      changed_when: put_grafana.rc == 0
+      failed_when: put_grafana.rc != 0 and 'check-and-set' not in put_grafana.stderr
+      no_log: true
+
+    - name: Save dashboard admin login in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/admin
+          - "email={{ app_admin_email }}"
+          - "password={{ app_admin_password }}"
+      register: put_admin
+      changed_when: put_admin.rc == 0
+      failed_when: put_admin.rc != 0 and 'check-and-set' not in put_admin.stderr
+      no_log: true
+
+    # ---------- 9. Read the secrets from Vault and write the .env file ----------
+    # "-format=json" gives JSON. In the template we take .data.data (the secret values).
+    - name: Read database secrets from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/database
+      register: vault_database
+      changed_when: false
+      no_log: true
+
+    - name: Read JWT secret from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/jwt
+      register: vault_jwt
+      changed_when: false
+      no_log: true
+
+    - name: Read payment keys from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/payment
+      register: vault_payment
+      changed_when: false
+      no_log: true
+
+    - name: Read Grafana login from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/grafana
+      register: vault_grafana
+      changed_when: false
+      no_log: true
+
+    - name: Read dashboard admin login from Vault
+      ansible.builtin.command: docker exec -e VAULT_TOKEN={{ root_token.stdout }} vault vault kv get -format=json secret/admin
+      register: vault_admin
+      changed_when: false
+      no_log: true
+
+    # Jenkins needs the number of the "docker" group (DOCKER_GID in .env)
+    - name: Find the docker group number
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    # Only root can read this file (mode 0600). It is "changed" only if a value changed.
+    - name: Write the .env file with the secrets from Vault
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      no_log: true
+
+    # ---------- 10. Start the whole app ----------
+    # build "always" when the code changed (new commits), else "policy" (build only if the image is missing).
+    # If .env changed, Docker Compose recreates only the containers that use the changed values.
+    - name: Start the app stack (docker-compose.yml)
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: "{{ 'always' if code.changed else 'policy' }}"
+        state: present
+
+    # ---------- 11. Start Jenkins and SonarQube ----------
+    - name: Start the CI stack (docker-compose.ci.yml)
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        files:
+          - docker-compose.ci.yml
+        build: "{{ 'always' if code.changed else 'policy' }}"
+        state: present
