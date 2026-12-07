@@ -122,8 +122,10 @@ browser --> Nginx :80 /api/ --> api-gateway (2 replicas)
 | travel-service | `http://nginx:8082` |
 | payment-service | `http://nginx:8083` |
 
-For now the services use a test image (`traefik/whoami`). When the real code is ready,
-replace `image:` and `command:` of the service with `build: ./backend/<service>`.
+Each service is built from `backend/<service>/Dockerfile`. The first `docker compose up -d --build` takes a few minutes (Maven downloads).
+User and payment services wait for Postgres, travel-service waits for Neo4j (healthchecks).
+All containers have `restart: unless-stopped`: they start again after a crash or a server reboot.
+The whole stack needs about **3 GB of RAM**.
 
 ### Trace ID
 

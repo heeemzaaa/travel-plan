@@ -1,5 +1,7 @@
 services:
+  # restart: unless-stopped = if a container crashes (or the server reboots), Docker starts it again.
   postgres:
+    restart: unless-stopped
     image: postgres:16
     container_name: postgres
     environment:
@@ -8,22 +10,36 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Tells Docker when Postgres is ready to accept connections
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - backend
     # No "ports:" here, so the database is NOT open on your computer.
 
   neo4j:
+    restart: unless-stopped
     image: neo4j:5
     container_name: neo4j
     environment:
       NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
     volumes:
       - neo4j_data:/data
+    # Tells Docker when Neo4j is ready (its web port answers)
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     networks:
       - backend
     # No "ports:" here too.
 
   vault:
+    restart: unless-stopped
     image: hashicorp/vault:1.18
     container_name: vault
     command: server
@@ -36,6 +52,7 @@ services:
       - backend
 
   nginx:
+    restart: unless-stopped
     image: nginx:1.30.8
     container_name: nginx
     ports:
@@ -54,37 +71,70 @@ services:
       - payment-service
 
   # ---------- Microservices (2 replicas each) ----------
-  # For now we use a test image (traefik/whoami): it answers with its own container name.
-  # When Person B's code is ready, replace "image" and "command" with: build: ./backend/<service>
+  # Each service is built from its Dockerfile in backend/<service>.
   # No "container_name" here: Docker names the replicas <project>-api-gateway-1 and -2.
 
+  # The gateway calls the services through Nginx (http://nginx:8081, 8082, 8083).
+  # These URLs are already the defaults in its application.yml.
   api-gateway:
-    image: traefik/whoami:v1.12.0
-    command: -port 8080 -name api-gateway
+    restart: unless-stopped
+    build: ./backend/api-gateway
     deploy:
       replicas: 2
     networks:
       - backend
 
   user-service:
-    image: traefik/whoami:v1.12.0
-    command: -port 8081 -name user-service
+    restart: unless-stopped
+    build: ./backend/user-service
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      # Spring reads these as app.admin.email / app.admin.password
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
+    # Start only when Postgres is ready
+    depends_on:
+      postgres:
+        condition: service_healthy
     deploy:
       replicas: 2
     networks:
       - backend
 
   travel-service:
-    image: traefik/whoami:v1.12.0
-    command: -port 8082 -name travel-service
+    restart: unless-stopped
+    build: ./backend/travel-service
+    environment:
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    # Start only when Neo4j is ready
+    depends_on:
+      neo4j:
+        condition: service_healthy
     deploy:
       replicas: 2
     networks:
       - backend
 
   payment-service:
-    image: traefik/whoami:v1.12.0
-    command: -port 8083 -name payment-service
+    restart: unless-stopped
+    build: ./backend/payment-service
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID}
+      PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET}
+    # Start only when Postgres is ready
+    depends_on:
+      postgres:
+        condition: service_healthy
     deploy:
       replicas: 2
     networks:
@@ -93,6 +143,7 @@ services:
   # Loki stores the logs of all containers.
   # It uses the default config inside the image (logs saved in /loki).
   loki:
+    restart: unless-stopped
     image: grafana/loki:3.7.11
     container_name: loki
     volumes:
@@ -102,6 +153,7 @@ services:
 
   # Alloy reads the logs of every container and sends them to Loki.
   alloy:
+    restart: unless-stopped
     image: grafana/alloy:v1.22.0
     container_name: alloy
     command: run /etc/alloy/config.alloy
@@ -116,6 +168,7 @@ services:
 
   # Grafana is the web page where we search and read the logs.
   grafana:
+    restart: unless-stopped
     image: grafana/grafana:13.3.2
     container_name: grafana
     ports:
