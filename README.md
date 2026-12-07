@@ -78,3 +78,22 @@ If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
 Jenkins uses a GitHub token (ID `github-token`, scopes `repo:status` + `public_repo`):
 - Without a token, GitHub allows only 60 requests per hour, which is too few for a scan every minute.
 - With a token, Jenkins can show ✅ or ❌ on each Pull Request.
+
+## Logs (Loki + Alloy + Grafana)
+
+```
+containers --logs--> Alloy (collects) --> Loki (stores) --> Grafana (shows)
+```
+
+- **Alloy** (`alloy/config.alloy`) finds every Docker container and reads its logs.
+  Each log line gets a label `container` (example: `container="nginx"`).
+- **Loki** stores the logs. It is only on the private `backend` network.
+- **Grafana** shows the logs: http://localhost:3000 (login from `.env`: `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`).
+  Loki is added automatically (`grafana/provisioning/datasources/loki.yml`).
+
+How to search in Grafana: **Explore** → choose **Loki** → write a query:
+
+| Query | Meaning |
+|---|---|
+| `{container="nginx"}` | All logs of Nginx |
+| `{container=~".+"} \|= "abc-123"` | Lines that contain `abc-123` in **all** containers (use it to follow one trace ID) |
