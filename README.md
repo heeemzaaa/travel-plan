@@ -97,3 +97,47 @@ How to search in Grafana: **Explore** → choose **Loki** → write a query:
 |---|---|
 | `{container="nginx"}` | All logs of Nginx |
 | `{container=~".+"} \|= "abc-123"` | Lines that contain `abc-123` in **all** containers (use it to follow one trace ID) |
+
+## Load balancing (2 replicas per service)
+
+```
+browser --> Nginx :80 /api/ --> api-gateway (2 replicas)
+                                     |
+             gateway calls http://nginx:8081 / 8082 / 8083
+                                     v
+            Nginx (internal) --> user-service / travel-service / payment-service (2 replicas each)
+```
+
+- Each service has `deploy: replicas: 2` in `docker-compose.yml`.
+- Nginx sends requests to replica 1, then 2, then 1... (`nginx/conf.d/upstreams.conf`).
+- If a replica is down, Nginx tries the other one (`nginx/conf.d/00-proxy.conf`).
+- Nginx asks Docker's DNS again every 5 seconds (`resolve`), so a restarted replica is used again automatically.
+- Ports 8081-8083 are **internal only** (not in `ports:`).
+
+**For Person B:** the gateway must call the services with these URLs:
+
+| Service | URL from the gateway |
+|---|---|
+| user-service | `http://nginx:8081` |
+| travel-service | `http://nginx:8082` |
+| payment-service | `http://nginx:8083` |
+
+For now the services use a test image (`traefik/whoami`). When the real code is ready,
+replace `image:` and `command:` of the service with `build: ./backend/<service>`.
+
+### Trace ID
+
+Nginx creates an `X-Trace-Id` for each request on port 80, sends it to the gateway, and returns it to the browser.
+The gateway must send the **same** `X-Trace-Id` header when it calls a service, and every service must write it in its logs.
+Then in Grafana: `{container=~".+"} |= "<trace id>"` shows the whole path of one request.
+
+### Failover test
+
+```bash
+docker compose up -d
+# terminal 1: send requests all the time
+while true; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost/api/test; sleep 0.1; done
+# terminal 2: stop one replica -> terminal 1 must still show only 200
+docker stop travel-plan-api-gateway-1
+docker start travel-plan-api-gateway-1
+```
