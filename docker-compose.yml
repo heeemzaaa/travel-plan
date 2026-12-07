@@ -112,6 +112,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Healthy = Spring started, so the "users" table exists
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     deploy:
       replicas: 2
     networks:
