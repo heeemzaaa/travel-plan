@@ -187,3 +187,23 @@
       changed_when: put_payment.rc == 0
       failed_when: put_payment.rc != 0 and 'check-and-set' not in put_payment.stderr
       no_log: true
+
+    - name: Save Grafana admin login in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/grafana
+          - "admin_user={{ grafana_admin_user }}"
+          - "admin_password={{ grafana_admin_password }}"
+      register: put_grafana
+      changed_when: put_grafana.rc == 0
+      failed_when: put_grafana.rc != 0 and 'check-and-set' not in put_grafana.stderr
+      no_log: true
