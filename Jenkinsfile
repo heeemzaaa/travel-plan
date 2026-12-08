@@ -18,7 +18,10 @@ pipeline {
                     for (service in services) {
                         if (fileExists("backend/${service}/pom.xml")) {
                             dir("backend/${service}") {
-                                sh 'mvn -B test'
+                                // "verify" runs the tests AND creates the JaCoCo coverage report
+                                // (target/site/jacoco/jacoco.xml) that SonarQube reads.
+                                // "mvn test" stops before the report, so SonarQube saw 0% coverage.
+                                sh 'mvn -B verify'
                             }
                         } else {
                             echo "Skip ${service}: no pom.xml yet"
