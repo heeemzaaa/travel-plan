@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TravelService } from '../../services/travel.service';
@@ -30,24 +30,24 @@ import { formatApiError } from '../../utils/error.helper';
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Itineraries</div>
-          <div class="mt-1 text-2xl font-bold text-slate-900">{{ travels.length }}</div>
+          <div class="mt-1 text-2xl font-bold text-slate-900">{{ travels().length }}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Destinations Covered</div>
-          <div class="mt-1 text-2xl font-bold text-sky-600">{{ totalDestinations }}</div>
+          <div class="mt-1 text-2xl font-bold text-sky-600">{{ totalDestinations() }}</div>
         </div>
       </div>
 
-      @if (errorMessage) {
+      @if (errorMessage()) {
         <div role="alert" class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-700">
-          {{ errorMessage }}
+          {{ errorMessage() }}
         </div>
       }
 
-      @if (showForm) {
+      @if (showForm()) {
         <form (ngSubmit)="saveTravel()" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
           <h2 class="text-lg font-semibold text-slate-800">
-            {{ editingId ? 'Edit Travel' : 'Create Travel' }}
+            {{ editingId() ? 'Edit Travel' : 'Create Travel' }}
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -228,7 +228,7 @@ import { formatApiError } from '../../utils/error.helper';
             </button>
             <button
               type="button"
-              (click)="showForm = false"
+              (click)="showForm.set(false)"
               class="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
@@ -250,7 +250,7 @@ import { formatApiError } from '../../utils/error.helper';
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @for (travel of travels; track travel.id) {
+            @for (travel of travels(); track travel.id) {
               <tr class="hover:bg-sky-50/40 transition">
                 <td class="px-5 py-3.5 font-medium text-slate-900">{{ travel.title }}</td>
                 <td class="px-5 py-3.5 text-slate-600">{{ formatDestinations(travel) }}</td>
@@ -295,17 +295,17 @@ import { formatApiError } from '../../utils/error.helper';
   `,
 })
 export class TravelsComponent implements OnInit {
-  travels: Travel[] = [];
-  errorMessage = '';
-  showForm = false;
-  editingId: string | null = null;
+  travels = signal<Travel[]>([]);
+  errorMessage = signal('');
+  showForm = signal(false);
+  editingId = signal<string | null>(null);
   form: Travel = this.emptyForm();
 
-  constructor(private travelService: TravelService) {}
+  totalDestinations = computed(() =>
+    this.travels().reduce((sum, t) => sum + t.destinations.length, 0)
+  );
 
-  get totalDestinations(): number {
-    return this.travels.reduce((sum, t) => sum + t.destinations.length, 0);
-  }
+  constructor(private travelService: TravelService) {}
 
   ngOnInit(): void {
     this.loadTravels();
@@ -313,23 +313,23 @@ export class TravelsComponent implements OnInit {
 
   loadTravels(): void {
     this.travelService.getAll().subscribe({
-      next: (data) => (this.travels = data),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      next: (data) => this.travels.set(data),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   openCreate(): void {
-    this.editingId = null;
+    this.editingId.set(null);
     this.form = this.emptyForm();
-    this.errorMessage = '';
-    this.showForm = true;
+    this.errorMessage.set('');
+    this.showForm.set(true);
   }
 
   openEdit(travel: Travel): void {
-    this.editingId = travel.id ?? null;
+    this.editingId.set(travel.id ?? null);
     this.form = JSON.parse(JSON.stringify(travel)) as Travel;
-    this.errorMessage = '';
-    this.showForm = true;
+    this.errorMessage.set('');
+    this.showForm.set(true);
   }
 
   addDestination(): void {
@@ -341,25 +341,26 @@ export class TravelsComponent implements OnInit {
   }
 
   saveTravel(): void {
-    this.errorMessage = '';
-    const req$ = this.editingId
-      ? this.travelService.update(this.editingId, this.form)
+    this.errorMessage.set('');
+    const currentId = this.editingId();
+    const req$ = currentId
+      ? this.travelService.update(currentId, this.form)
       : this.travelService.create(this.form);
 
     req$.subscribe({
       next: () => {
-        this.showForm = false;
+        this.showForm.set(false);
         this.loadTravels();
       },
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   deleteTravel(id: string): void {
-    this.errorMessage = '';
+    this.errorMessage.set('');
     this.travelService.delete(id).subscribe({
       next: () => this.loadTravels(),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -22,9 +22,9 @@ import { formatApiError } from '../../utils/error.helper';
           </div>
         </div>
 
-        @if (errorMessage) {
+        @if (errorMessage()) {
           <div role="alert" class="mb-4 rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-            {{ errorMessage }}
+            {{ errorMessage() }}
           </div>
         }
 
@@ -61,10 +61,10 @@ import { formatApiError } from '../../utils/error.helper';
 
           <button
             type="submit"
-            [disabled]="loading"
+            [disabled]="loading()"
             class="w-full rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 text-white py-2.5 text-sm font-semibold shadow-md hover:from-sky-500 hover:to-indigo-500 disabled:opacity-50 transition cursor-pointer"
           >
-            {{ loading ? 'Signing in...' : 'Sign In to Dashboard' }}
+            {{ loading() ? 'Signing in...' : 'Sign In to Dashboard' }}
           </button>
         </form>
       </div>
@@ -74,8 +74,8 @@ import { formatApiError } from '../../utils/error.helper';
 export class LoginComponent {
   email = '';
   password = '';
-  loading = false;
-  errorMessage = '';
+  loading = signal(false);
+  errorMessage = signal('');
 
   constructor(
     private authService: AuthService,
@@ -83,22 +83,22 @@ export class LoginComponent {
   ) {}
 
   onSubmit(): void {
-    this.errorMessage = '';
-    this.loading = true;
+    this.errorMessage.set('');
+    this.loading.set(true);
 
     this.authService.login(this.email.trim(), this.password).subscribe({
       next: (res) => {
-        this.loading = false;
+        this.loading.set(false);
         if (res.user.role !== 'ROLE_ADMIN') {
           this.authService.logout();
-          this.errorMessage = '403 Forbidden — Admin role is required to access the dashboard.';
+          this.errorMessage.set('403 Forbidden — Admin role is required to access the dashboard.');
           return;
         }
         this.router.navigate(['/users']);
       },
       error: (err) => {
-        this.loading = false;
-        this.errorMessage = formatApiError(err);
+        this.loading.set(false);
+        this.errorMessage.set(formatApiError(err));
       },
     });
   }
