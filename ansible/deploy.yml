@@ -141,6 +141,8 @@
           - "postgres_user={{ postgres_user }}"
           - "postgres_password={{ postgres_password }}"
           - "postgres_db={{ postgres_db }}"
+          - "user_service_db_password={{ user_service_db_password }}"
+          - "payment_service_db_password={{ payment_service_db_password }}"
           - "neo4j_user={{ neo4j_user }}"
           - "neo4j_password={{ neo4j_password }}"
       register: put_database
