@@ -165,3 +165,25 @@
       changed_when: put_jwt.rc == 0
       failed_when: put_jwt.rc != 0 and 'check-and-set' not in put_jwt.stderr
       no_log: true
+
+    - name: Save Stripe and PayPal keys in Vault
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -e
+          - "VAULT_TOKEN={{ root_token.stdout }}"
+          - vault
+          - vault
+          - kv
+          - put
+          - -cas=0
+          - secret/payment
+          - "stripe_secret_key={{ stripe_secret_key }}"
+          - "stripe_publishable_key={{ stripe_publishable_key }}"
+          - "paypal_client_id={{ paypal_client_id }}"
+          - "paypal_client_secret={{ paypal_client_secret }}"
+      register: put_payment
+      changed_when: put_payment.rc == 0
+      failed_when: put_payment.rc != 0 and 'check-and-set' not in put_payment.stderr
+      no_log: true
