@@ -1,0 +1,8 @@
+# Extra Ansible modules we need.
+# Install them (one time) with:   ansible-galaxy collection install -r requirements.yml
+#
+# community.docker 3.7.0 (inside Ansible 9.2) is too old for Docker Compose 2.40:
+# it shows "Cannot parse event" warnings. 4.8.10 works with Ansible 9.2 (ansible-core 2.16).
+collections:
+  - name: community.docker
+    version: "4.8.10"
