@@ -156,13 +156,15 @@ Files in `ansible/`:
 | `ansible.cfg` | Ansible settings (uses `inventory.ini`) |
 | `inventory.ini` | The machine to deploy to: the VM, user `devops` |
 | `secrets.example.yml` | Example of the secrets. Copy it to `secrets.yml` (never pushed) |
+| `requirements.yml` | Extra modules: `community.docker` 4.8.10 (newer than the one inside Ansible 9.2) |
 | `deploy.yml` | The playbook |
 | `templates/env.j2` | Template of the `.env` file, filled with values read from Vault |
 
-First time only, prepare the secrets:
+First time only, install the extra modules and prepare the secrets:
 
 ```bash
 cd ansible
+ansible-galaxy collection install -r requirements.yml
 cp secrets.example.yml secrets.yml
 nano secrets.yml                 # change the passwords
 ansible-vault encrypt secrets.yml   # choose a vault password (remember it!)
