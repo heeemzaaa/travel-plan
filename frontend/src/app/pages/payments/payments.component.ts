@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PaymentService } from '../../services/payment.service';
@@ -29,34 +29,34 @@ import { formatApiError } from '../../utils/error.helper';
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Methods</div>
-          <div class="mt-1 text-2xl font-bold text-slate-900">{{ payments.length }}</div>
+          <div class="mt-1 text-2xl font-bold text-slate-900">{{ payments().length }}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">PayPal</div>
-          <div class="mt-1 text-2xl font-bold text-sky-600">{{ paypalCount }}</div>
+          <div class="mt-1 text-2xl font-bold text-sky-600">{{ paypalCount() }}</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Stripe</div>
-          <div class="mt-1 text-2xl font-bold text-indigo-600">{{ stripeCount }}</div>
+          <div class="mt-1 text-2xl font-bold text-indigo-600">{{ stripeCount() }}</div>
         </div>
       </div>
 
-      @if (errorMessage) {
+      @if (errorMessage()) {
         <div role="alert" class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-sm text-red-700">
-          {{ errorMessage }}
+          {{ errorMessage() }}
         </div>
       }
 
-      @if (validationMessage) {
+      @if (validationMessage()) {
         <div class="rounded-xl bg-sky-50 border border-sky-200 p-3.5 text-sm text-sky-800">
-          {{ validationMessage }}
+          {{ validationMessage() }}
         </div>
       }
 
-      @if (showForm) {
+      @if (showForm()) {
         <form (ngSubmit)="savePayment()" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <h2 class="text-lg font-semibold text-slate-800">
-            {{ editingId ? 'Edit Payment Method' : 'Add Payment Method' }}
+            {{ editingId() ? 'Edit Payment Method' : 'Add Payment Method' }}
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -69,7 +69,7 @@ import { formatApiError } from '../../utils/error.helper';
                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               >
                 <option value="">Select a user...</option>
-                @for (u of users; track u.id) {
+                @for (u of users(); track u.id) {
                   <option [value]="u.id">{{ u.fullName }} ({{ u.email }})</option>
                 }
               </select>
@@ -145,7 +145,7 @@ import { formatApiError } from '../../utils/error.helper';
             </button>
             <button
               type="button"
-              (click)="showForm = false"
+              (click)="showForm.set(false)"
               class="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
@@ -167,7 +167,7 @@ import { formatApiError } from '../../utils/error.helper';
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @for (pm of payments; track pm.id) {
+            @for (pm of payments(); track pm.id) {
               <tr class="hover:bg-sky-50/40 transition">
                 <td class="px-5 py-3.5 text-slate-700">{{ getUserEmail(pm.userId) }}</td>
                 <td class="px-5 py-3.5">
@@ -217,26 +217,21 @@ import { formatApiError } from '../../utils/error.helper';
   `,
 })
 export class PaymentsComponent implements OnInit {
-  payments: PaymentMethod[] = [];
-  users: User[] = [];
-  errorMessage = '';
-  validationMessage = '';
-  showForm = false;
-  editingId: string | null = null;
+  payments = signal<PaymentMethod[]>([]);
+  users = signal<User[]>([]);
+  errorMessage = signal('');
+  validationMessage = signal('');
+  showForm = signal(false);
+  editingId = signal<string | null>(null);
   form: PaymentMethod = this.emptyForm();
+
+  paypalCount = computed(() => this.payments().filter((p) => p.provider === 'PAYPAL').length);
+  stripeCount = computed(() => this.payments().filter((p) => p.provider === 'STRIPE').length);
 
   constructor(
     private paymentService: PaymentService,
     private userService: UserService
   ) {}
-
-  get paypalCount(): number {
-    return this.payments.filter((p) => p.provider === 'PAYPAL').length;
-  }
-
-  get stripeCount(): number {
-    return this.payments.filter((p) => p.provider === 'STRIPE').length;
-  }
 
   ngOnInit(): void {
     this.loadData();
@@ -244,65 +239,66 @@ export class PaymentsComponent implements OnInit {
 
   loadData(): void {
     this.userService.getAll().subscribe({
-      next: (data) => (this.users = data),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      next: (data) => this.users.set(data),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
     this.paymentService.getAll().subscribe({
-      next: (data) => (this.payments = data),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      next: (data) => this.payments.set(data),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   openCreate(): void {
-    this.editingId = null;
+    this.editingId.set(null);
     this.form = this.emptyForm();
-    this.errorMessage = '';
-    this.validationMessage = '';
-    this.showForm = true;
+    this.errorMessage.set('');
+    this.validationMessage.set('');
+    this.showForm.set(true);
   }
 
   openEdit(pm: PaymentMethod): void {
-    this.editingId = pm.id ?? null;
+    this.editingId.set(pm.id ?? null);
     this.form = { ...pm };
-    this.errorMessage = '';
-    this.validationMessage = '';
-    this.showForm = true;
+    this.errorMessage.set('');
+    this.validationMessage.set('');
+    this.showForm.set(true);
   }
 
   validateSandbox(): void {
-    this.errorMessage = '';
-    this.validationMessage = '';
+    this.errorMessage.set('');
+    this.validationMessage.set('');
     this.paymentService.validate(this.form.provider, this.form.accountIdentifier).subscribe({
-      next: (res) => (this.validationMessage = `${res.mode}: ${res.message} (valid=${res.valid})`),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      next: (res) => this.validationMessage.set(`${res.mode}: ${res.message} (valid=${res.valid})`),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   savePayment(): void {
-    this.errorMessage = '';
-    const req$ = this.editingId
-      ? this.paymentService.update(this.editingId, this.form)
+    this.errorMessage.set('');
+    const currentId = this.editingId();
+    const req$ = currentId
+      ? this.paymentService.update(currentId, this.form)
       : this.paymentService.create(this.form);
 
     req$.subscribe({
       next: () => {
-        this.showForm = false;
+        this.showForm.set(false);
         this.loadData();
       },
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   deletePayment(id: string): void {
-    this.errorMessage = '';
+    this.errorMessage.set('');
     this.paymentService.delete(id).subscribe({
       next: () => this.loadData(),
-      error: (err) => (this.errorMessage = formatApiError(err)),
+      error: (err) => this.errorMessage.set(formatApiError(err)),
     });
   }
 
   getUserEmail(userId: string): string {
-    return this.users.find((u) => u.id === userId)?.email ?? userId;
+    return this.users().find((u) => u.id === userId)?.email ?? userId;
   }
 
   private emptyForm(): PaymentMethod {
