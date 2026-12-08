@@ -53,6 +53,16 @@
       register: code
 
     # ---------- 4. Start Vault ----------
+    # Docker Compose reads the whole docker-compose.yml, so it needs a .env file.
+    # First time only: use the example values. Step 9 writes the real values from Vault.
+    - name: Create a first .env from the example (first time only)
+      ansible.builtin.copy:
+        src: "{{ app_dir }}/.env.example"
+        dest: "{{ app_dir }}/.env"
+        remote_src: true
+        force: false
+        mode: "0600"
+
     - name: Start the Vault container
       community.docker.docker_compose_v2:
         project_src: "{{ app_dir }}"
