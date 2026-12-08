@@ -273,3 +273,12 @@
         dest: "{{ app_dir }}/.env"
         mode: "0600"
       no_log: true
+
+    # ---------- 10. Start the whole app ----------
+    # build "always" when the code changed (new commits), else "policy" (build only if the image is missing).
+    # If .env changed, Docker Compose recreates only the containers that use the changed values.
+    - name: Start the app stack (docker-compose.yml)
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        build: "{{ 'always' if code.changed else 'policy' }}"
+        state: present
