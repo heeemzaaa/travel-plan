@@ -8,8 +8,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      # Used by postgres/init/01-create-service-users.sh (one user per service)
+      USER_SERVICE_DB_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
+      PAYMENT_SERVICE_DB_PASSWORD: ${PAYMENT_SERVICE_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Scripts in this folder run one time, when the database is created
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     # Tells Docker when Postgres is ready to accept connections
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -95,8 +100,9 @@ services:
     restart: unless-stopped
     build: ./backend/user-service
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Its own DB user: can only use the "users" table (least privilege)
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       # Spring reads these as app.admin.email / app.admin.password
@@ -106,6 +112,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Healthy = Spring started, so the "users" table exists
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     deploy:
       replicas: 2
     networks:
@@ -131,16 +144,20 @@ services:
     restart: unless-stopped
     build: ./backend/payment-service
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Its own DB user: can only use the "payment_methods" table (least privilege)
+      POSTGRES_USER: payment_service
+      POSTGRES_PASSWORD: ${PAYMENT_SERVICE_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
       PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID}
       PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET}
-    # Start only when Postgres is ready
+    # Start only when Postgres is ready AND the "users" table exists
+    # (payment-service links payment_methods.user_id -> users.id with ON DELETE CASCADE)
     depends_on:
       postgres:
+        condition: service_healthy
+      user-service:
         condition: service_healthy
     deploy:
       replicas: 2
