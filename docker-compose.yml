@@ -100,8 +100,9 @@ services:
     restart: unless-stopped
     build: ./backend/user-service
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Its own DB user: can only use the "users" table (least privilege)
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       # Spring reads these as app.admin.email / app.admin.password
