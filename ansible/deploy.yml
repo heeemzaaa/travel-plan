@@ -265,3 +265,11 @@
       ansible.builtin.getent:
         database: group
         key: docker
+
+    # Only root can read this file (mode 0600). It is "changed" only if a value changed.
+    - name: Write the .env file with the secrets from Vault
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+      no_log: true
