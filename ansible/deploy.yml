@@ -24,6 +24,7 @@
         name:
           - docker.io
           - docker-compose-v2
+          - docker-buildx
           - git
         state: present
         update_cache: true
