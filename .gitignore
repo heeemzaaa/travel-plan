@@ -10,3 +10,6 @@ vault/init-keys.txt
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
 
+
+# Ansible secrets (passwords). Never push this file.
+ansible/secrets.yml
