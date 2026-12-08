@@ -68,12 +68,15 @@ docker exec -e VAULT_TOKEN=<root token> vault vault kv get secret/database
 
 Jenkins checks GitHub every minute. For every Pull Request it runs:
 
-1. **Unit Tests**: `mvn test` in each `backend/<service>`
-2. **SonarQube Scan**: sends the code to SonarQube, then waits for the Quality Gate.
-   If the Quality Gate fails, the pipeline fails.
-3. **Docker Build**: builds an image for each service that has a `Dockerfile`
+1. **Unit Tests**: `mvn verify` in each `backend/<service>`.
+   `verify` runs the tests **and** creates the JaCoCo coverage report (`target/site/jacoco/jacoco.xml`).
+2. **Frontend Tests**: `npm ci` then `ng test` with coverage (`frontend/coverage/frontend/lcov.info`).
+3. **SonarQube Scan**: scans each backend service and the frontend (with their coverage reports),
+   then waits for the Quality Gate. If a Quality Gate fails, the pipeline fails.
+4. **Docker Build**: builds an image for each service and for the frontend.
 
 If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
+The Jenkins image has Java 17, Maven, Node.js 20 and the `docker` command (`jenkins/Dockerfile`).
 
 Jenkins uses a GitHub token (ID `github-token`, scopes `repo:status` + `public_repo`):
 - Without a token, GitHub allows only 60 requests per hour, which is too few for a scan every minute.
