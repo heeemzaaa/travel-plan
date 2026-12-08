@@ -137,8 +137,9 @@ services:
     restart: unless-stopped
     build: ./backend/payment-service
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Its own DB user: can only use the "payment_methods" table (least privilege)
+      POSTGRES_USER: payment_service
+      POSTGRES_PASSWORD: ${PAYMENT_SERVICE_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
