@@ -199,3 +199,37 @@ After the deploy:
 - Grafana: http://192.168.56.10:3000
 - Jenkins: http://192.168.56.10:8080
 - SonarQube: http://192.168.56.10:9000
+
+## Least privilege (databases)
+
+### PostgreSQL: one user per service
+
+| DB user | Used by | Can do | Cannot do |
+|---|---|---|---|
+| `user_service` | user-service | owns and uses the `users` table | read or change `payment_methods` |
+| `payment_service` | payment-service | owns and uses `payment_methods`; only `REFERENCES` on `users` (for the foreign key) | read or change `users` |
+| `travel_admin` | Postgres itself only | admin | - (no service uses it) |
+
+- The users are created by `postgres/init/01-create-service-users.sh` the first time Postgres starts (empty volume).
+- `payment_methods.user_id -> users.id` has `ON DELETE CASCADE`. When user-service deletes a user,
+  Postgres deletes the user's payment methods itself. user-service needs no right on `payment_methods` for that.
+- payment-service starts only when user-service is healthy (the `users` table exists), so it can create the foreign key.
+- The passwords (`USER_SERVICE_DB_PASSWORD`, `PAYMENT_SERVICE_DB_PASSWORD`) are in Vault (`secret/database`).
+
+Check it yourself:
+
+```bash
+docker exec postgres psql -U user_service -d travel_plan -c "select count(*) from payment_methods"
+# ERROR:  permission denied for table payment_methods
+docker exec postgres psql -U payment_service -d travel_plan -c "select count(*) from users"
+# ERROR:  permission denied for table users
+```
+
+**Existing database:** the script runs only when the volume is empty.
+If your Postgres already has data, recreate it (this deletes the data): `docker compose down -v` then `docker compose up -d`.
+With Ansible, deploy on a **fresh VM** (the old `secret/database` in Vault does not have the new passwords).
+
+### Neo4j
+
+Neo4j Community Edition has no user roles (that is an Enterprise feature).
+So: only travel-service knows the Neo4j password (from Vault), and Neo4j is only on the private `backend` network.
