@@ -282,3 +282,12 @@
         project_src: "{{ app_dir }}"
         build: "{{ 'always' if code.changed else 'policy' }}"
         state: present
+
+    # ---------- 11. Start Jenkins and SonarQube ----------
+    - name: Start the CI stack (docker-compose.ci.yml)
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_dir }}"
+        files:
+          - docker-compose.ci.yml
+        build: "{{ 'always' if code.changed else 'policy' }}"
+        state: present
