@@ -28,6 +28,8 @@ docker exec -e VAULT_TOKEN="$ROOT_TOKEN" vault vault kv put secret/database \
     postgres_user="$POSTGRES_USER" \
     postgres_password="$POSTGRES_PASSWORD" \
     postgres_db="$POSTGRES_DB" \
+    user_service_db_password="$USER_SERVICE_DB_PASSWORD" \
+    payment_service_db_password="$PAYMENT_SERVICE_DB_PASSWORD" \
     neo4j_user="$NEO4J_USER" \
     neo4j_password="$NEO4J_PASSWORD"
 
