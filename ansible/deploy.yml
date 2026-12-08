@@ -34,3 +34,11 @@
         name: docker
         state: started
         enabled: true
+
+    # ---------- 2. System setting for SonarQube ----------
+    # SonarQube (Elasticsearch inside) needs this value, or it stops at start.
+    - name: Set vm.max_map_count for SonarQube
+      ansible.posix.sysctl:
+        name: vm.max_map_count
+        value: "262144"
+        state: present
