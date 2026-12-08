@@ -48,4 +48,12 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(service.getUser()).toBeNull();
   });
+
+  it('handles missing and malformed cached users safely', () => {
+    expect(service.getToken()).toBeNull();
+    expect(service.getUser()).toBeNull();
+    localStorage.setItem('travel_plan_user', '{invalid-json');
+    expect(service.getUser()).toBeNull();
+    expect(service.isAdmin()).toBe(false);
+  });
 });
