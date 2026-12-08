@@ -95,6 +95,8 @@ pipeline {
                             echo "Skip ${service}: no Dockerfile yet"
                         }
                     }
+                    // The Admin Dashboard (Angular)
+                    sh "docker build -t travel-plan/frontend:${env.BUILD_NUMBER} frontend"
                 }
             }
         }
