@@ -1,5 +1,7 @@
 package com.travelplan.payment.model;
 
+import lombok.Getter;
+import lombok.Setter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -16,6 +18,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "payment_methods")
+@Getter
+@Setter
 public class PaymentMethod {
 
     @Id
@@ -60,27 +64,4 @@ public class PaymentMethod {
         this.updatedAt = Instant.now();
     }
 
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
-    public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
-    public PaymentProvider getProvider() { return provider; }
-    public void setProvider(PaymentProvider provider) { this.provider = provider; }
-
-    public String getAccountIdentifier() { return accountIdentifier; }
-    public void setAccountIdentifier(String accountIdentifier) { this.accountIdentifier = accountIdentifier; }
-
-    public String getLabel() { return label; }
-    public void setLabel(String label) { this.label = label; }
-
-    public boolean isDefault() { return isDefault; }
-    public void setDefault(boolean isDefault) { this.isDefault = isDefault; }
-
-    public PaymentStatus getStatus() { return status; }
-    public void setStatus(PaymentStatus status) { this.status = status; }
-
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
 }
