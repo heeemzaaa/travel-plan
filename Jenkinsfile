@@ -31,6 +31,18 @@ pipeline {
             }
         }
 
+        stage('Frontend Tests') {
+            steps {
+                dir('frontend') {
+                    // "npm ci" installs exactly the versions in package-lock.json
+                    sh 'npm ci --no-audit --no-fund'
+                    // Run the tests once (no watch) and write the coverage report
+                    // coverage/frontend/lcov.info that SonarQube reads
+                    sh 'npx ng test --watch=false --coverage --coverage-reporters=lcov --coverage-reporters=text-summary'
+                }
+            }
+        }
+
         stage('SonarQube Scan') {
             steps {
                 script {
