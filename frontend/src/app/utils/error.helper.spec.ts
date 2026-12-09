@@ -29,8 +29,8 @@ describe('formatApiError', () => {
     expect(formatApiError(new HttpErrorResponse({ status: 400 }))).toContain('400 Bad Request — Invalid input');
     expect(formatApiError(new HttpErrorResponse({ status: 409 }))).toContain('409 Conflict — Resource already exists.');
     expect(formatApiError(new HttpErrorResponse({ status: 0 }))).toContain('Cannot reach the API server.');
-    expect(formatApiError(new HttpErrorResponse({ status: 502, statusText: 'Bad Gateway' })))
-      .toContain('Error 502 — Bad Gateway');
+    expect(formatApiError(new HttpErrorResponse({ status: 502 })))
+      .toContain('Error 502 — Server error');
     expect(formatApiError(new Error('unexpected'))).toBe('An unexpected error occurred.');
   });
 });
