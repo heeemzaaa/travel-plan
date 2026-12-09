@@ -239,3 +239,23 @@ With Ansible, deploy on a **fresh VM** (the old `secret/database` in Vault does 
 
 Neo4j Community Edition has no user roles (that is an Enterprise feature).
 So: only travel-service knows the Neo4j password (from Vault), and Neo4j is only on the private `backend` network.
+
+## Image versions and updates
+
+All infrastructure images use an **exact version**, so a deploy always installs the same thing.
+To patch: check the newest version on Docker Hub, change the tag, test, and open a Pull Request.
+
+| Image | Version | Note |
+|---|---|---|
+| `postgres` | 16.16 | Major 16 (supported until 2028). A new major needs a data migration |
+| `neo4j` | 5.26.35 | 5.26 is the LTS (long-term support) version |
+| `hashicorp/vault` | 1.21.4 | |
+| `nginx` | 1.30.8 | Even numbers (1.30) are the stable line |
+| `grafana/loki` | 3.7.11 | |
+| `grafana/alloy` | v1.22.0 | Replaces Promtail (end of life since March 2026) |
+| `grafana/grafana` | 13.4.0 | |
+| `jenkins/jenkins` | 2.580.3-lts-jdk21 | The `lts-jdk17` images stopped at 2.541.3. Services still target Java 17 (`release 17`) |
+| `sonarqube` | 26.12.0.136340-community | |
+| `docker` (cli in Jenkins) | 29.10.1-cli | |
+
+Ansible: `community.docker` 4.8.10 (`ansible/requirements.yml`).

@@ -2,7 +2,7 @@ services:
   # restart: unless-stopped = if a container crashes (or the server reboots), Docker starts it again.
   postgres:
     restart: unless-stopped
-    image: postgres:16
+    image: postgres:16.16
     container_name: postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -27,7 +27,7 @@ services:
 
   neo4j:
     restart: unless-stopped
-    image: neo4j:5
+    image: neo4j:5.26.35
     container_name: neo4j
     environment:
       NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
@@ -45,7 +45,7 @@ services:
 
   vault:
     restart: unless-stopped
-    image: hashicorp/vault:1.18
+    image: hashicorp/vault:1.21.4
     container_name: vault
     command: server
     environment:
@@ -193,7 +193,7 @@ services:
   # Grafana is the web page where we search and read the logs.
   grafana:
     restart: unless-stopped
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     container_name: grafana
     ports:
       - "3000:3000"
