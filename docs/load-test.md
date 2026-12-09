@@ -41,6 +41,18 @@ Then start the replicas again (Nginx uses them again after a few seconds, no res
 sudo docker start travel-plan-travel-service-1 travel-plan-api-gateway-1
 ```
 
+## Why there are 0 errors
+
+1. `docker stop` sends a stop signal to the replica. Spring Boot starts a **graceful shutdown**:
+   it finishes the requests it is already working on, and refuses new connections.
+2. Nginx gets "connection refused" from that replica, so it sends the request to the **other replica**
+   (`proxy_next_upstream error timeout ...` in `nginx/conf.d/00-proxy.conf`). The user never sees an error.
+3. Nginx does not use the stopped replica for 10 seconds (`max_fails=1 fail_timeout=10s`).
+4. When the replica starts again, Nginx finds it with Docker's DNS (`resolve`, every 5 seconds).
+
+Tested: 3000 requests with 20 workers, one travel-service replica and one gateway replica stopped
+during the test: **3000 OK, 0 errors**. After `docker start`, the requests are split 50/50 again.
+
 ## Show it in the logs
 
 Each Nginx log line shows which replica answered (`upstream=IP:port`).
