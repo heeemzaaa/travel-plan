@@ -2,7 +2,7 @@ services:
   # restart: unless-stopped = if a container crashes (or the server reboots), Docker starts it again.
   postgres:
     restart: unless-stopped
-    image: postgres:16
+    image: postgres:16.16
     container_name: postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
