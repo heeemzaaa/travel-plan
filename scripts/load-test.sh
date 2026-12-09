@@ -54,3 +54,24 @@ for w in $(seq 1 "$WORKERS"); do
 done
 wait
 END=$(date +%s)
+
+# Summary: how many of each answer code, and how many errors
+TOTAL=$(wc -l < "$RESULTS")
+OK=$(grep -c "^200$" "$RESULTS")
+ERRORS=$((TOTAL - OK))
+SECONDS_USED=$((END - START))
+
+echo ""
+echo "----- Result -----"
+echo "Answer codes (count code):"
+sort "$RESULTS" | uniq -c
+echo "Total: $TOTAL requests in $SECONDS_USED seconds"
+echo "OK (200): $OK"
+echo "Errors:   $ERRORS"
+
+rm "$RESULTS"
+
+# Exit code 1 if there was at least one error (useful in scripts)
+if [ "$ERRORS" -gt 0 ]; then
+    exit 1
+fi
