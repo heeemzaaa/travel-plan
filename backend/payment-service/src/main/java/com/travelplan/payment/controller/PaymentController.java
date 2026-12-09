@@ -65,6 +65,6 @@ public class PaymentController {
 
     @PostMapping("/validate")
     public PaymentValidationResponse validate(@Valid @RequestBody PaymentValidationRequest request) {
-        return paymentService.validateSandbox(request.getProvider(), request.getAccountIdentifier());
+        return paymentService.validateSandbox(request.provider(), request.accountIdentifier());
     }
 }

@@ -6,7 +6,6 @@ import com.travelplan.payment.exception.BadRequestException;
 import com.travelplan.payment.exception.ResourceNotFoundException;
 import com.travelplan.payment.model.PaymentMethod;
 import com.travelplan.payment.model.PaymentProvider;
-import com.travelplan.payment.model.PaymentStatus;
 import com.travelplan.payment.repository.PaymentMethodRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,17 +57,8 @@ public class PaymentService {
 
     @Transactional
     public PaymentMethod create(PaymentMethodRequest request) {
-        PaymentValidationResponse validation = validateSandbox(request.getProvider(), request.getAccountIdentifier());
-        if (!validation.isValid()) {
-            throw new BadRequestException(validation.getMessage());
-        }
         PaymentMethod method = new PaymentMethod();
-        method.setUserId(request.getUserId());
-        method.setProvider(request.getProvider());
-        method.setAccountIdentifier(request.getAccountIdentifier().trim());
-        method.setLabel(request.getLabel());
-        method.setDefault(request.isDefault());
-        method.setStatus(request.getStatus() != null ? request.getStatus() : PaymentStatus.ACTIVE);
+        applyRequest(method, request);
         PaymentMethod saved = paymentMethodRepository.save(method);
         log.info("Created payment method id={}, provider={}, userId={}",
                 saved.getId(), saved.getProvider(), saved.getUserId());
@@ -78,21 +68,25 @@ public class PaymentService {
     @Transactional
     public PaymentMethod update(UUID id, PaymentMethodRequest request) {
         PaymentMethod method = findById(id);
-        PaymentValidationResponse validation = validateSandbox(request.getProvider(), request.getAccountIdentifier());
-        if (!validation.isValid()) {
-            throw new BadRequestException(validation.getMessage());
-        }
-        method.setUserId(request.getUserId());
-        method.setProvider(request.getProvider());
-        method.setAccountIdentifier(request.getAccountIdentifier().trim());
-        method.setLabel(request.getLabel());
-        method.setDefault(request.isDefault());
-        if (request.getStatus() != null) {
-            method.setStatus(request.getStatus());
-        }
+        applyRequest(method, request);
         PaymentMethod saved = paymentMethodRepository.save(method);
         log.info("Updated payment method id={}", saved.getId());
         return saved;
+    }
+
+    private void applyRequest(PaymentMethod method, PaymentMethodRequest request) {
+        PaymentValidationResponse validation = validateSandbox(request.provider(), request.accountIdentifier());
+        if (!validation.valid()) {
+            throw new BadRequestException(validation.message());
+        }
+        method.setUserId(request.userId());
+        method.setProvider(request.provider());
+        method.setAccountIdentifier(request.accountIdentifier().trim());
+        method.setLabel(request.label());
+        method.setDefault(request.isDefault());
+        if (request.status() != null) {
+            method.setStatus(request.status());
+        }
     }
 
     @Transactional
