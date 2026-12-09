@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y maven nodejs npm && rm -rf /var/lib/apt
 
 # Copy only the "docker" command from the official docker image.
 # Jenkins will use the Docker of your computer (through docker.sock).
-COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker:29.10.1-cli /usr/local/bin/docker /usr/local/bin/docker
 
 # Go back to the normal jenkins user (safer than root)
 USER jenkins
