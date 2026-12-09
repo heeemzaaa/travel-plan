@@ -33,5 +33,5 @@ export function formatApiError(err: unknown): string {
   if (err.status === 0) {
     return 'Cannot reach the API server. Please check that the backend is running.';
   }
-  return `Error ${err.status} — ${body?.message || err.statusText || 'Server error'}${trace}`;
+  return `Error ${err.status} — ${body?.message || 'Server error'}${trace}`;
 }
