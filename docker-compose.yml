@@ -45,7 +45,7 @@ services:
 
   vault:
     restart: unless-stopped
-    image: hashicorp/vault:1.18
+    image: hashicorp/vault:1.21.4
     container_name: vault
     command: server
     environment:
