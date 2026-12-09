@@ -193,7 +193,7 @@ services:
   # Grafana is the web page where we search and read the logs.
   grafana:
     restart: unless-stopped
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     container_name: grafana
     ports:
       - "3000:3000"
