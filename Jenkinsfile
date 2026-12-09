@@ -62,6 +62,25 @@ pipeline {
                             echo "Skip ${service}: no pom.xml yet"
                         }
                     }
+
+                    // Frontend (Angular): scanned with the SonarQube scanner for JavaScript/TypeScript.
+                    // sources = app code, tests = *.spec.ts files, coverage = lcov.info from "Frontend Tests".
+                    dir('frontend') {
+                        withSonarQubeEnv('sonarqube') {
+                            sh '''npx --yes @sonar/scan@5.1.0 \
+                                -Dsonar.host.url=$SONAR_HOST_URL \
+                                -Dsonar.token=$SONAR_AUTH_TOKEN \
+                                -Dsonar.projectKey=travel-plan-frontend \
+                                -Dsonar.sources=src \
+                                -Dsonar.exclusions=**/*.spec.ts \
+                                -Dsonar.tests=src \
+                                -Dsonar.test.inclusions=**/*.spec.ts \
+                                -Dsonar.javascript.lcov.reportPaths=coverage/frontend/lcov.info'''
+                        }
+                    }
+                    timeout(time: 5, unit: 'MINUTES') {
+                        waitForQualityGate abortPipeline: true
+                    }
                 }
             }
         }
