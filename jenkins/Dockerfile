@@ -5,9 +5,10 @@ FROM jenkins/jenkins:lts-jdk17
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 
-# Install Maven to run "mvn test" (we need root to use apt-get)
+# Install Maven (backend tests) and Node.js + npm (frontend tests).
+# We need root to use apt-get. Debian gives Node 20.19, enough for Angular 21.
 USER root
-RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y maven nodejs npm && rm -rf /var/lib/apt/lists/*
 
 # Copy only the "docker" command from the official docker image.
 # Jenkins will use the Docker of your computer (through docker.sock).
