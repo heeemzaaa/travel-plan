@@ -138,14 +138,17 @@ Then in Grafana: `{container=~".+"} |= "<trace id>"` shows the whole path of one
 
 ### Failover test
 
+Run the load test script while you stop a replica:
+see [docs/load-test.md](docs/load-test.md) for the full demo.
+
 ```bash
-docker compose up -d
-# terminal 1: send requests all the time
-while true; do curl -s -o /dev/null -w "%{http_code}\n" http://localhost/api/test; sleep 0.1; done
-# terminal 2: stop one replica -> terminal 1 must still show only 200
-docker stop travel-plan-api-gateway-1
-docker start travel-plan-api-gateway-1
+ADMIN_EMAIL=admin@travelplan.local ADMIN_PASSWORD='your_admin_password' \
+  ./scripts/load-test.sh http://localhost/api/travels 2000 20
+# in another terminal, while it runs:
+docker stop travel-plan-travel-service-1
 ```
+
+The result must show `Errors: 0`.
 
 ## Deploy with Ansible
 
