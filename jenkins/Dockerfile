@@ -1,5 +1,7 @@
-# Jenkins with Java 17 (same Java version as our Spring Boot services)
-FROM jenkins/jenkins:lts-jdk17
+# Jenkins LTS with Java 21.
+# (The "lts-jdk17" images stopped getting updates at 2.541.3.)
+# Our services still target Java 17: Maven compiles them with "release 17", and Java 21 can do that.
+FROM jenkins/jenkins:2.580.3-lts-jdk21
 
 # Install the plugins from plugins.txt
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
