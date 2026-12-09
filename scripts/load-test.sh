@@ -33,3 +33,24 @@ if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
 else
     echo "No ADMIN_EMAIL / ADMIN_PASSWORD: sending requests without a token"
 fi
+
+# Each answer code (200, 401, 502...) is written on one line of this file
+RESULTS=$(mktemp)
+
+# One worker = sends its share of the requests, one after the other.
+# "000" means no answer at all (connection error or timeout of 5 seconds).
+worker() {
+    local count=$((REQUESTS / WORKERS))
+    for i in $(seq 1 "$count"); do
+        curl -s -o /dev/null -m 5 -w "%{http_code}\n" \
+            -H "Authorization: Bearer $TOKEN" "$URL" >> "$RESULTS"
+    done
+}
+
+# Start all workers at the same time ("&" = in the background), then wait for all
+START=$(date +%s)
+for w in $(seq 1 "$WORKERS"); do
+    worker &
+done
+wait
+END=$(date +%s)
