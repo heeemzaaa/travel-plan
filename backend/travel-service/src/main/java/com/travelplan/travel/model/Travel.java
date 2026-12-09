@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -16,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Node("Travel")
+@Getter
+@Setter
 public class Travel {
 
     @Id
@@ -54,34 +58,4 @@ public class Travel {
     @Valid
     @Relationship(type = "USES_TRANSPORT", direction = Relationship.Direction.OUTGOING)
     private Transportation transportation;
-
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
-
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
-
-    public LocalDate getStartDate() { return startDate; }
-    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
-
-    public LocalDate getEndDate() { return endDate; }
-    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
-
-    public int getDurationDays() { return durationDays; }
-    public void setDurationDays(int durationDays) { this.durationDays = durationDays; }
-
-    public List<Destination> getDestinations() { return destinations; }
-    public void setDestinations(List<Destination> destinations) { this.destinations = destinations; }
-
-    public List<Activity> getActivities() { return activities; }
-    public void setActivities(List<Activity> activities) { this.activities = activities; }
-
-    public Accommodation getAccommodation() { return accommodation; }
-    public void setAccommodation(Accommodation accommodation) { this.accommodation = accommodation; }
-
-    public Transportation getTransportation() { return transportation; }
-    public void setTransportation(Transportation transportation) { this.transportation = transportation; }
 }

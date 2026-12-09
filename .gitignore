@@ -10,6 +10,10 @@ vault/init-keys.txt
 *.jar
 !.mvn/wrapper/maven-wrapper.jar
 
+# SonarQube scanner output (not source code)
+.sonar/
+.scannerwork/
+
 
 # Ansible secrets (passwords). Never push this file.
 ansible/secrets.yml
