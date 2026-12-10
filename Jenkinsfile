@@ -44,6 +44,12 @@ pipeline {
         }
 
         stage('SonarQube Scan') {
+            // One scan at a time across ALL builds (branch + PR build the same commit together).
+            // Community Edition has one project per service, so two parallel scans race:
+            // the older analysis reaches SonarQube last and fails at "Validate project".
+            options {
+                lock('sonarqube')
+            }
             steps {
                 script {
                     for (service in services) {
