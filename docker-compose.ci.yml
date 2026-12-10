@@ -11,6 +11,9 @@ services:
     group_add:
       # Lets Jenkins use the docker.sock file
       - ${DOCKER_GID}
+    # The Deploy stage connects with SSH to the VM itself (the Docker host)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock

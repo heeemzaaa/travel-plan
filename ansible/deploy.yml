@@ -312,3 +312,5 @@
           - docker-compose.ci.yml
         build: "{{ 'always' if code.changed else 'policy' }}"
         state: present
+      # Jenkins deploys with --skip-tags ci: this task would restart Jenkins in the middle of its own build.
+      tags: [ci]

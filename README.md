@@ -147,6 +147,17 @@ Jenkins checks GitHub every minute. For every Pull Request it runs:
 3. **SonarQube Scan**: scans each backend service and the frontend (with their coverage reports),
    then waits for the Quality Gate. If a Quality Gate fails, the pipeline fails.
 4. **Docker Build**: builds an image for each service and for the frontend.
+5. **Deploy** (only on `main`, after a Pull Request is merged): runs `ansible/deploy.yml` against the VM,
+   the same playbook we run by hand. It uses `ansible/inventory-jenkins.ini` (Jenkins reaches the VM
+   at `host.docker.internal`) and skips the `ci` tag, so Jenkins does not restart itself during its own build.
+   It needs 4 Jenkins credentials:
+
+   | ID | Kind | What |
+   |---|---|---|
+   | `vm-ssh-key` | SSH Username with private key | user `hamza`, a key that is in `~/.ssh/authorized_keys` on the VM |
+   | `vm-become-password` | Secret text | `hamza`'s sudo password on the VM |
+   | `ansible-vault-password` | Secret file | a file with the vault password |
+   | `ansible-secrets` | Secret file | the **encrypted** `ansible/secrets.yml` (it is not in Git) |
 
 If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
 The Jenkins image has Java 17, Maven, Node.js 20 and the `docker` command (`jenkins/Dockerfile`).
