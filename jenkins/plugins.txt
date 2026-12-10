@@ -3,3 +3,4 @@ git
 github-branch-source
 sonar
 pipeline-stage-view
+lockable-resources
