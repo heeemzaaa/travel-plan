@@ -347,3 +347,4 @@ To patch: check the newest version on Docker Hub, change the tag, test, and open
 | `docker` (cli in Jenkins) | 29.10.1-cli | |
 
 Ansible: `community.docker` 4.8.10 (`ansible/requirements.yml`).
+
