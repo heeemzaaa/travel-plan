@@ -23,9 +23,10 @@
       ansible.builtin.apt:
         name:
           - docker.io
-          - docker-compose-v2
+          - docker-compose   # Debian 13 name for Compose v2 (Ubuntu calls it docker-compose-v2)
           - docker-buildx
           - git
+          - openssl
         state: present
         update_cache: true
         cache_valid_time: 3600
@@ -52,6 +53,14 @@
         version: "{{ repo_branch }}"
         dest: "{{ app_dir }}"
       register: code
+
+    # ---------- 3b. HTTPS certificate (first time only) ----------
+    # Self-signed certificate for the public Nginx (port 443).
+    # The script does nothing if nginx/certs/ already has the files.
+    - name: Make the self-signed SSL certificate
+      ansible.builtin.command: "{{ app_dir }}/scripts/generate-ssl-cert.sh"
+      args:
+        creates: "{{ app_dir }}/nginx/certs/travel-plan.crt"
 
     # ---------- 4. Start Vault ----------
     # Docker Compose reads the whole docker-compose.yml, so it needs a .env file.
