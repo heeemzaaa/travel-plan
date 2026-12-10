@@ -61,9 +61,12 @@ services:
     image: nginx:1.30.8
     container_name: nginx
     ports:
-      - "80:80"
+      - "80:80"     # only redirects to HTTPS
+      - "443:443"   # HTTPS
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      # SSL certificate, made by scripts/generate-ssl-cert.sh (not in Git)
+      - ./nginx/certs:/etc/nginx/certs:ro
     # Nginx is on both networks: it is the only door between outside and inside.
     networks:
       - frontend
