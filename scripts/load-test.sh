@@ -5,10 +5,10 @@
 # Usage:
 #   ./scripts/load-test.sh [URL] [REQUESTS] [WORKERS]
 # Example (VM):
-#   ADMIN_EMAIL=admin@travelplan.local ADMIN_PASSWORD=xxx ./scripts/load-test.sh http://192.168.56.10/api/travels 2000 20
+#   ADMIN_EMAIL=admin@travelplan.local ADMIN_PASSWORD=xxx ./scripts/load-test.sh https://localhost:8443/api/travels 2000 20
 
 # Settings (with default values)
-URL=${1:-http://localhost/api/travels}
+URL=${1:-https://localhost/api/travels}
 REQUESTS=${2:-1000}
 WORKERS=${3:-10}
 
@@ -19,9 +19,10 @@ echo "Requests: $REQUESTS (sent by $WORKERS workers in parallel)"
 # The password is given as a variable, so it is never written in this file.
 TOKEN=""
 if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
-    # The login URL is on the same server: http://HOST/api/auth/login
+    # The login URL is on the same server: https://HOST/api/auth/login
+    # -k = accept our self-signed certificate
     BASE_URL=$(echo "$URL" | cut -d/ -f1-3)
-    TOKEN=$(curl -s -X POST "$BASE_URL/api/auth/login" \
+    TOKEN=$(curl -sk -X POST "$BASE_URL/api/auth/login" \
         -H "Content-Type: application/json" \
         -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
         | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
@@ -42,7 +43,7 @@ RESULTS=$(mktemp)
 worker() {
     local count=$((REQUESTS / WORKERS))
     for i in $(seq 1 "$count"); do
-        curl -s -o /dev/null -m 5 -w "%{http_code}\n" \
+        curl -sk -o /dev/null -m 5 -w "%{http_code}\n" \
             -H "Authorization: Bearer $TOKEN" "$URL" >> "$RESULTS"
     done
 }
