@@ -15,5 +15,8 @@ vault/init-keys.txt
 .scannerwork/
 
 
+# SSL certificate and private key (made by scripts/generate-ssl-cert.sh). Never push.
+nginx/certs/
+
 # Ansible secrets (passwords). Never push this file.
 ansible/secrets.yml
