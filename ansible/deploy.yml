@@ -18,6 +18,15 @@
     app_dir: /opt/travel-plan
 
   tasks:
+    # ---------- 0. Check the secrets ----------
+    # The JWT library refuses keys shorter than 32 bytes (256 bits) and
+    # user-service then never starts. Stop here instead of deploying half the stack.
+    - name: Check that jwt_secret is long enough
+      ansible.builtin.assert:
+        that: jwt_secret | length >= 32
+        fail_msg: "jwt_secret in secrets.yml is too short (needs 32+ characters). Make one with: openssl rand -base64 32"
+        quiet: true
+
     # ---------- 1. Install Docker and Git ----------
     - name: Install Docker, Docker Compose and Git
       ansible.builtin.apt:
