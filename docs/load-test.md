@@ -12,13 +12,13 @@ If a replica is stopped, Nginx sends the request to the other one (`nginx/conf.d
 
 ```bash
 ADMIN_EMAIL=admin@travelplan.local ADMIN_PASSWORD='your_admin_password' \
-  ./scripts/load-test.sh http://192.168.56.10/api/travels 2000 20
+  ./scripts/load-test.sh https://localhost:8443/api/travels 2000 20
 ```
 
 **Terminal 2**: while terminal 1 is running, stop one replica of travel-service and one of the gateway:
 
 ```bash
-ssh devops@192.168.56.10
+ssh -p 2222 hamza@localhost
 sudo docker ps --format '{{.Names}}' | grep -E 'gateway|travel'   # see the replicas
 sudo docker stop travel-plan-travel-service-1
 sudo docker stop travel-plan-api-gateway-1
@@ -56,7 +56,7 @@ during the test: **3000 OK, 0 errors**. After `docker start`, the requests are s
 ## Show it in the logs
 
 Each Nginx log line shows which replica answered (`upstream=IP:port`).
-In Grafana (http://192.168.56.10:3000) → **Explore** → **Loki**:
+In Grafana (http://localhost:3000) → **Explore** → **Loki**:
 
 ```
 {container="nginx"} |= "/api/travels"

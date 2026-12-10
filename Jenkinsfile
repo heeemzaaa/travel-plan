@@ -100,5 +100,37 @@ pipeline {
                 }
             }
         }
+
+        // Deploy to the VM with the same Ansible playbook we run by hand.
+        // Only for main (after a Pull Request is merged), never for PRs or other branches.
+        stage('Deploy') {
+            when { branch 'main' }
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(credentialsId: 'vm-ssh-key', keyFileVariable: 'SSH_KEY'),
+                    string(credentialsId: 'vm-become-password', variable: 'VM_BECOME_PASSWORD'),
+                    file(credentialsId: 'ansible-vault-password', variable: 'VAULT_PASS_FILE'),
+                    file(credentialsId: 'ansible-secrets', variable: 'SECRETS_FILE')
+                ]) {
+                    dir('ansible') {
+                        // secrets.yml is not in Git: Jenkins keeps the encrypted copy as a credential.
+                        // --skip-tags ci: don't restart Jenkins in the middle of its own build.
+                        sh '''
+                            cp "$SECRETS_FILE" secrets.yml
+                            ansible-playbook deploy.yml \
+                                -i inventory-jenkins.ini \
+                                --private-key "$SSH_KEY" \
+                                --vault-password-file "$VAULT_PASS_FILE" \
+                                --skip-tags ci
+                        '''
+                    }
+                }
+            }
+            post {
+                always {
+                    sh 'rm -f ansible/secrets.yml'
+                }
+            }
+        }
     }
 }

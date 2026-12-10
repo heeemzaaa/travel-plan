@@ -7,18 +7,91 @@
    cp .env.example .env
    ```
 2. Open `.env` and change the passwords.
-3. Start everything:
+3. Make the HTTPS certificate (first time only, see [HTTPS](#https-self-signed-certificate)):
+   ```bash
+   ./scripts/generate-ssl-cert.sh
+   ```
+4. Start everything:
    ```bash
    docker compose up -d
    ```
-4. Check that Nginx works:
+5. Check that Nginx works (`-k` = accept our self-signed certificate):
    ```bash
-   curl http://localhost
+   curl -k https://localhost
    ```
+   Open https://localhost in the browser.
+
+## HTTPS (self-signed certificate)
+
+The app (frontend + `/api/`) is served with HTTPS by the public Nginx on port **443**.
+Port **80** only redirects to HTTPS (`301`).
+HTTPS stops at Nginx: inside the private `backend` network, Nginx talks to the frontend and the gateway with plain HTTP.
+Grafana, Jenkins and SonarQube are not changed (HTTP).
+
+We make the certificate ourselves (self-signed), with `openssl`. It is valid for `localhost` and `127.0.0.1`, for 1 year. The VM is opened with `https://localhost:8443` (port forwarding), so the same names work there.
+
+### Exact steps (local)
+
+1. Make the certificate and the key:
+   ```bash
+   ./scripts/generate-ssl-cert.sh
+   ```
+   It creates:
+
+   | File | What it is |
+   |---|---|
+   | `nginx/certs/travel-plan.crt` | the certificate (public) |
+   | `nginx/certs/travel-plan.key` | the private key (secret, mode `600`) |
+
+   The folder `nginx/certs/` is in `.gitignore`: never push the key.
+   If the files already exist, the script does nothing.
+
+   The script runs this command:
+   ```bash
+   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+     -keyout nginx/certs/travel-plan.key -out nginx/certs/travel-plan.crt \
+     -subj "/CN=travel-plan" \
+     -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+   ```
+2. Check the certificate:
+   ```bash
+   openssl x509 -in nginx/certs/travel-plan.crt -noout -subject -enddate -ext subjectAltName
+   ```
+3. Start (or restart) Nginx:
+   ```bash
+   docker compose up -d nginx
+   ```
+   `docker-compose.yml` opens ports `80` and `443` and mounts `nginx/certs/` in the container (read only).
+   The config is in `nginx/conf.d/default.conf` (`listen 443 ssl`, TLS 1.2 and 1.3 only).
+4. Test:
+   ```bash
+   curl -I http://localhost          # 301, Location: https://localhost/
+   curl -k https://localhost         # the frontend page
+   curl --cacert nginx/certs/travel-plan.crt https://localhost   # same, and checks the certificate
+   ```
+5. Open https://localhost in the browser. The first time it says **"Your connection is not private"**:
+   this is normal for a self-signed certificate. Click **Advanced** → **Proceed to localhost**.
+
+### On the VM (Ansible)
+
+Nothing to do by hand: `deploy.yml` installs `openssl` and runs `scripts/generate-ssl-cert.sh` on the VM
+(first time only). Then open https://localhost:8443 and accept the warning like above.
+
+### Make a new certificate
+
+For example after 1 year, or to add a new IP:
+
+```bash
+rm -r nginx/certs
+./scripts/generate-ssl-cert.sh
+docker compose restart nginx
+```
+
+On the VM: `sudo rm -r /opt/travel-plan/nginx/certs`, then run the playbook again.
 
 ## Networks
 
-- `frontend`: public network. Only Nginx is here and it uses port 80.
+- `frontend`: public network. Only Nginx is here and it uses port 443 (HTTPS) and 80 (redirects to HTTPS).
 - `backend`: private network (`internal: true`). PostgreSQL, Neo4j and Vault are here.
   They have no `ports:`, so you cannot reach them from your computer.
 
@@ -74,6 +147,17 @@ Jenkins checks GitHub every minute. For every Pull Request it runs:
 3. **SonarQube Scan**: scans each backend service and the frontend (with their coverage reports),
    then waits for the Quality Gate. If a Quality Gate fails, the pipeline fails.
 4. **Docker Build**: builds an image for each service and for the frontend.
+5. **Deploy** (only on `main`, after a Pull Request is merged): runs `ansible/deploy.yml` against the VM,
+   the same playbook we run by hand. It uses `ansible/inventory-jenkins.ini` (Jenkins reaches the VM
+   at `host.docker.internal`) and skips the `ci` tag, so Jenkins does not restart itself during its own build.
+   It needs 4 Jenkins credentials:
+
+   | ID | Kind | What |
+   |---|---|---|
+   | `vm-ssh-key` | SSH Username with private key | user `hamza`, a key that is in `~/.ssh/authorized_keys` on the VM |
+   | `vm-become-password` | Secret text | `hamza`'s sudo password on the VM |
+   | `ansible-vault-password` | Secret file | a file with the vault password |
+   | `ansible-secrets` | Secret file | the **encrypted** `ansible/secrets.yml` (it is not in Git) |
 
 If a service folder has no `pom.xml` or `Dockerfile` yet, the pipeline skips it.
 The Jenkins image has Java 17, Maven, Node.js 20 and the `docker` command (`jenkins/Dockerfile`).
@@ -104,7 +188,7 @@ How to search in Grafana: **Explore** → choose **Loki** → write a query:
 ## Load balancing (2 replicas per service)
 
 ```
-browser --> Nginx :80 /api/ --> api-gateway (2 replicas)
+browser --> Nginx :443 /api/ --> api-gateway (2 replicas)
                                      |
              gateway calls http://nginx:8081 / 8082 / 8083
                                      v
@@ -132,7 +216,7 @@ The whole stack needs about **3 GB of RAM**.
 
 ### Trace ID
 
-Nginx creates an `X-Trace-Id` for each request on port 80, sends it to the gateway, and returns it to the browser.
+Nginx creates an `X-Trace-Id` for each request on port 443, sends it to the gateway, and returns it to the browser.
 The gateway must send the **same** `X-Trace-Id` header when it calls a service, and every service must write it in its logs.
 Then in Grafana: `{container=~".+"} |= "<trace id>"` shows the whole path of one request.
 
@@ -143,7 +227,7 @@ see [docs/load-test.md](docs/load-test.md) for the full demo.
 
 ```bash
 ADMIN_EMAIL=admin@travelplan.local ADMIN_PASSWORD='your_admin_password' \
-  ./scripts/load-test.sh http://localhost/api/travels 2000 20
+  ./scripts/load-test.sh https://localhost/api/travels 2000 20
 # in another terminal, while it runs:
 docker stop travel-plan-travel-service-1
 ```
@@ -152,7 +236,8 @@ The result must show `Errors: 0`.
 
 ## Deploy with Ansible
 
-Ansible runs on the laptop and deploys everything to the VM (`192.168.56.10`).
+Ansible runs on the laptop and deploys everything to the VM through SSH on `localhost:2222`
+(the VM has only a NAT adapter, VirtualBox forwards the ports).
 To create the VM, see [docs/vm-setup.md](docs/vm-setup.md).
 
 Files in `ansible/`:
@@ -160,7 +245,7 @@ Files in `ansible/`:
 | File | What it does |
 |---|---|
 | `ansible.cfg` | Ansible settings (uses `inventory.ini`) |
-| `inventory.ini` | The machine to deploy to: the VM, user `devops` |
+| `inventory.ini` | The machine to deploy to: the VM, user `hamza` |
 | `secrets.example.yml` | Example of the secrets. Copy it to `secrets.yml` (never pushed) |
 | `requirements.yml` | Extra modules: `community.docker` 4.8.10 (newer than the one inside Ansible 9.2) |
 | `deploy.yml` | The playbook |
@@ -176,7 +261,7 @@ nano secrets.yml                 # change the passwords
 ansible-vault encrypt secrets.yml   # choose a vault password (remember it!)
 ```
 
-Deploy (asks the VM `devops` password, then the ansible-vault password):
+Deploy (asks the VM `hamza` password, then the ansible-vault password):
 
 ```bash
 cd ansible
@@ -185,9 +270,9 @@ ansible-playbook deploy.yml --ask-become-pass --ask-vault-pass
 
 What `deploy.yml` does:
 
-1. Installs Docker, Docker Compose and Git
+1. Installs Docker, Docker Compose, Git and OpenSSL
 2. Sets `vm.max_map_count` (needed by SonarQube)
-3. Downloads the project from GitHub into `/opt/travel-plan`
+3. Downloads the project from GitHub into `/opt/travel-plan`, then makes the self-signed HTTPS certificate (first time only)
 4. Starts Vault
 5. Initializes Vault (first time only) and saves the keys in `/opt/travel-plan/vault/init-keys.txt` (root only)
 6. Unseals Vault (only when it is sealed, for example after a reboot)
@@ -201,10 +286,13 @@ What `deploy.yml` does:
 
 After the deploy:
 
-- App: http://192.168.56.10
-- Grafana: http://192.168.56.10:3000
-- Jenkins: http://192.168.56.10:8080
-- SonarQube: http://192.168.56.10:9000
+- App: https://localhost:8443 (accept the self-signed certificate warning)
+- Grafana: http://localhost:3000
+- Jenkins: http://localhost:8080
+- SonarQube: http://localhost:9000
+
+These are the VirtualBox port forwarding rules (see [docs/vm-setup.md](docs/vm-setup.md)).
+Port 80 is not forwarded: always use `https://localhost:8443`.
 
 ## Least privilege (databases)
 
